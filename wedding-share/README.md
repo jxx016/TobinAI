@@ -1,6 +1,6 @@
 # Wedding Album
 
-Guest photo and video sharing for a wedding. Guests scan the table-card QR, upload from their phones, and browse the shared gallery. The couple uses a private host link to edit names, download files, and print the QR card.
+Guest photo and video sharing for John & Agnes. Guests scan the table-card QR, upload from their phones, and browse the shared gallery. The couple uses a private host link to edit names, download files, and print the QR card.
 
 ## Run locally
 

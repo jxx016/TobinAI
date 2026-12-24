@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Monogram } from "./Monogram";
 
 export function HostEnter() {
   const [message, setMessage] = useState("Opening the couple view…");
@@ -31,7 +32,8 @@ export function HostEnter() {
   return (
     <main className="shell">
       <section className="card stack">
-        <h1 className="couple">Couple view</h1>
+        <p className="kicker">Couple view</p>
+        <Monogram names="John & Agnes" />
         <p className="welcome">{message}</p>
         {hostPath ? (
           <p>

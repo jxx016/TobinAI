@@ -5,6 +5,7 @@ export const MAX_FILES_PER_BATCH = 8;
 export const MAX_ALBUM_FILES = 300;
 export const MAX_ALBUM_BYTES = 2 * 1024 * 1024 * 1024;
 export const MAX_GUEST_NAME = 80;
+export const MAX_GUEST_MESSAGE = 280;
 export const MAX_COUPLE_NAMES = 80;
 export const MAX_WELCOME = 240;
 export const UPLOADS_PER_WINDOW = 30;

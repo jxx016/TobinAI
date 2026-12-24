@@ -1,6 +1,6 @@
 import { albumHasRoom, insertUpload } from "@/lib/album";
 import { json } from "@/lib/http";
-import { MAX_GUEST_NAME, MAX_REQUEST_BYTES } from "@/lib/limits";
+import { MAX_GUEST_MESSAGE, MAX_GUEST_NAME, MAX_REQUEST_BYTES } from "@/lib/limits";
 import { detectMedia, maxBytesFor } from "@/lib/media";
 import { allowUpload, clientKey } from "@/lib/rate-limit";
 
@@ -34,8 +34,12 @@ export async function POST(request: Request) {
     return json({ error: "That file is too large." }, 413);
   }
 
-  const guestRaw = String(form.get("guestName") ?? "").trim();
-  const guestName = guestRaw === "" ? null : guestRaw.slice(0, MAX_GUEST_NAME);
+  const guestName = String(form.get("guestName") ?? "").trim().slice(0, MAX_GUEST_NAME);
+  if (!guestName) {
+    return json({ error: "Please enter your name before sharing." }, 400);
+  }
+  const messageRaw = String(form.get("message") ?? "").trim();
+  const message = messageRaw === "" ? null : messageRaw.slice(0, MAX_GUEST_MESSAGE);
 
   const bytes = Buffer.from(await file.arrayBuffer());
   if (bytes.length > MAX_REQUEST_BYTES) {
@@ -57,6 +61,7 @@ export async function POST(request: Request) {
   const originalName = (file.name || `upload.${detected.ext}`).slice(0, 180);
   const saved = await insertUpload({
     guestName,
+    message,
     originalName,
     mime: detected.mime,
     kind: detected.kind,
@@ -67,6 +72,7 @@ export async function POST(request: Request) {
     upload: {
       id: saved.id,
       guestName: saved.guest_name,
+      message: saved.message,
       originalName: saved.original_name,
       mimeType: saved.mime_type,
       kind: saved.kind,

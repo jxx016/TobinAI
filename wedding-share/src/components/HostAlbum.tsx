@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Monogram } from "./Monogram";
 
 type Settings = {
   coupleNames: string;
@@ -12,6 +13,7 @@ type Settings = {
 type UploadItem = {
   id: string;
   guestName: string | null;
+  message: string | null;
   originalName: string;
   mimeType: string;
   kind: "photo" | "video";
@@ -31,7 +33,7 @@ export function HostAlbum({ token }: { token: string }) {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
-  const [coupleNames, setCoupleNames] = useState("A & J");
+  const [coupleNames, setCoupleNames] = useState("John & Agnes");
   const [welcomeLine, setWelcomeLine] = useState("");
   const [guestBaseUrl, setGuestBaseUrl] = useState("");
 
@@ -93,7 +95,8 @@ export function HostAlbum({ token }: { token: string }) {
     <main className="shell">
       <header className="hero">
         <p className="kicker">Couple view</p>
-        <h1 className="couple">{settings?.coupleNames ?? "A & J"}</h1>
+        <h1 className="sr-only">{settings?.coupleNames ?? "John & Agnes"}</h1>
+        <Monogram names={settings?.coupleNames ?? "John & Agnes"} />
         <p className="welcome">Every guest upload is listed here. Keep this page’s link private.</p>
       </header>
 
@@ -150,6 +153,7 @@ export function HostAlbum({ token }: { token: string }) {
                 <p className="hint">
                   {item.guestName || "A guest"} · {item.kind} · {formatSize(item.byteSize)}
                 </p>
+                {item.message ? <p className="guest-message">{item.message}</p> : null}
                 <div className="host-actions">
                   <a className="btn secondary" href={item.downloadUrl}>
                     Download

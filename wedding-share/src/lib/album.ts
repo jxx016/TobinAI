@@ -13,6 +13,7 @@ export type AlbumSettings = {
 export type UploadMeta = {
   id: string;
   guest_name: string | null;
+  message: string | null;
   original_name: string;
   mime_type: string;
   kind: "photo" | "video";
@@ -35,7 +36,7 @@ export async function getSettings(): Promise<AlbumSettings> {
     `insert into album_settings (id, couple_names, welcome_line, host_token)
      values (1, $1, $2, $3)
      on conflict (id) do nothing`,
-    ["A & J", "Thank you for celebrating with us! Share your photos and videos from the day.", token],
+    ["John & Agnes", "Thank you for celebrating with us! Share your photos and videos from the day.", token],
   );
   const created = await sql<AlbumSettings>(
     "select couple_names, welcome_line, guest_base_url, host_token, host_claimed from album_settings where id = 1",
@@ -59,7 +60,7 @@ export async function requireHost(token: string | undefined): Promise<AlbumSetti
 
 export async function listUploads(): Promise<UploadMeta[]> {
   return sql<UploadMeta>(
-    `select id, guest_name, original_name, mime_type, kind, byte_size, created_at
+    `select id, guest_name, message, original_name, mime_type, kind, byte_size, created_at
      from uploads
      order by created_at desc`,
   );
@@ -80,7 +81,8 @@ export async function albumHasRoom(extraBytes: number): Promise<string | null> {
 }
 
 export async function insertUpload(input: {
-  guestName: string | null;
+  guestName: string;
+  message: string | null;
   originalName: string;
   mime: string;
   kind: "photo" | "video";
@@ -88,12 +90,21 @@ export async function insertUpload(input: {
 }): Promise<UploadMeta> {
   const id = randomUUID();
   await sql(
-    `insert into uploads (id, guest_name, original_name, mime_type, kind, byte_size, data)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
-    [id, input.guestName, input.originalName, input.mime, input.kind, input.bytes.length, input.bytes],
+    `insert into uploads (id, guest_name, message, original_name, mime_type, kind, byte_size, data)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      id,
+      input.guestName,
+      input.message,
+      input.originalName,
+      input.mime,
+      input.kind,
+      input.bytes.length,
+      input.bytes,
+    ],
   );
   const rows = await sql<UploadMeta>(
-    `select id, guest_name, original_name, mime_type, kind, byte_size, created_at
+    `select id, guest_name, message, original_name, mime_type, kind, byte_size, created_at
      from uploads where id = $1`,
     [id],
   );

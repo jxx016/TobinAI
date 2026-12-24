@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Monogram } from "./Monogram";
 
 type Settings = {
   coupleNames: string;
@@ -12,6 +13,7 @@ type Settings = {
 type UploadItem = {
   id: string;
   guestName: string | null;
+  message: string | null;
   originalName: string;
   mimeType: string;
   kind: "photo" | "video";
@@ -25,6 +27,7 @@ const MAX_BATCH = 8;
 function uploadWithProgress(
   file: File,
   guestName: string,
+  message: string,
   onProgress: (value: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -39,16 +42,17 @@ function uploadWithProgress(
         resolve();
         return;
       }
-      const message =
+      const errorText =
         (xhr.response && typeof xhr.response === "object" && "error" in xhr.response
           ? String(xhr.response.error)
           : "") || "Upload failed. Please try again.";
-      reject(new Error(message));
+      reject(new Error(errorText));
     };
     xhr.onerror = () => reject(new Error("Network error. Please try again."));
     const body = new FormData();
     body.set("file", file);
-    if (guestName.trim()) body.set("guestName", guestName.trim());
+    body.set("guestName", guestName.trim());
+    if (message.trim()) body.set("message", message.trim());
     xhr.send(body);
   });
 }
@@ -56,12 +60,14 @@ function uploadWithProgress(
 export function GuestAlbum({ initial }: { initial: Settings }) {
   const [settings, setSettings] = useState(initial);
   const [guestName, setGuestName] = useState("");
+  const [guestMessage, setGuestMessage] = useState("");
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const nameReady = guestName.trim().length > 0;
 
   const loadGallery = useCallback(async () => {
     const response = await fetch("/api/gallery", { cache: "no-store" });
@@ -89,8 +95,19 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     [],
   );
 
+  function requireName(): boolean {
+    if (nameReady) return true;
+    setStatus({ kind: "err", text: "Please enter your name before sharing." });
+    return false;
+  }
+
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
+    if (!requireName()) {
+      if (libraryRef.current) libraryRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
+      return;
+    }
     const files = Array.from(fileList).slice(0, MAX_BATCH);
     setBusy(true);
     setStatus(null);
@@ -98,7 +115,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
-        await uploadWithProgress(file, guestName, (value) => {
+        await uploadWithProgress(file, guestName, guestMessage, (value) => {
           setProgress((index + value) / files.length);
         });
       }
@@ -124,13 +141,14 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     <main className="shell">
       <header className="hero">
         <p className="kicker">Wedding album</p>
-        <h1 className="couple">{settings.coupleNames}</h1>
+        <h1 className="sr-only">{settings.coupleNames}</h1>
+        <Monogram names={settings.coupleNames} />
         <p className="welcome">{settings.welcomeLine}</p>
       </header>
 
       <section className="card stack">
         <label>
-          Your name (optional)
+          Your name
           <input
             type="text"
             maxLength={80}
@@ -138,14 +156,42 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             onChange={(event) => setGuestName(event.target.value)}
             placeholder="Aunt Mei"
             autoComplete="name"
+            required
+          />
+        </label>
+
+        <label>
+          Message to the bride and groom (optional)
+          <textarea
+            maxLength={280}
+            rows={3}
+            value={guestMessage}
+            onChange={(event) => setGuestMessage(event.target.value)}
+            placeholder="Wishing you a lifetime of joy"
           />
         </label>
 
         <div className="actions">
-          <button className="btn" type="button" disabled={busy} onClick={() => libraryRef.current?.click()}>
+          <button
+            className="btn"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!requireName()) return;
+              libraryRef.current?.click();
+            }}
+          >
             Choose photos & videos
           </button>
-          <button className="btn secondary" type="button" disabled={busy} onClick={() => cameraRef.current?.click()}>
+          <button
+            className="btn secondary"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (!requireName()) return;
+              cameraRef.current?.click();
+            }}
+          >
             Take photo or video
           </button>
         </div>
@@ -167,7 +213,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           onChange={(event) => void handleFiles(event.target.files)}
         />
 
-        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time.</p>
+        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name is required.</p>
 
         {busy || progress > 0 ? (
           <div className="progress" aria-label="Upload progress">
@@ -196,7 +242,10 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.url} alt={item.guestName ? `Shared by ${item.guestName}` : "Wedding photo"} />
               )}
-              <figcaption>{item.guestName || "A guest"}</figcaption>
+              <figcaption>
+                <strong>{item.guestName || "A guest"}</strong>
+                {item.message ? <span className="guest-message">{item.message}</span> : null}
+              </figcaption>
             </figure>
           ))}
         </div>

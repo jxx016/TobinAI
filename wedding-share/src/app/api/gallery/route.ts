@@ -10,6 +10,7 @@ export async function GET() {
     uploads: uploads.map((item) => ({
       id: item.id,
       guestName: item.guest_name,
+      message: item.message,
       originalName: item.original_name,
       mimeType: item.mime_type,
       kind: item.kind,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Leaves } from "./Leaves";
+import { Monogram } from "./Monogram";
 
 type Settings = {
   coupleNames: string;
@@ -63,7 +64,7 @@ export function QrCard({ initial }: { initial: Settings }) {
           )}
         </div>
         <p className="kicker">THANK YOU FOR CELEBRATING WITH US!</p>
-        <p className="couple">{settings.coupleNames}</p>
+        <Monogram names={settings.coupleNames} />
         <p className="hint no-print" style={{ marginTop: 16 }}>
           Guests open {guestUrl || "this album"}
         </p>
