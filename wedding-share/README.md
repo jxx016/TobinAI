@@ -1,0 +1,21 @@
+# Wedding Album
+
+Guest photo and video sharing for a wedding. Guests scan the table-card QR, upload from their phones, and browse the shared gallery. The couple uses a private host link to edit names, download files, and print the QR card.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The couple view is [http://localhost:3000/host](http://localhost:3000/host). The printable card is [http://localhost:3000/card](http://localhost:3000/card).
+
+Local data lives in `.pglite/`. Published hosting uses Postgres (`cursor-app.json`) and stores media bytes in the database, because local disk does not survive a restart.
+
+## Limits
+
+- Photos: JPEG, PNG, WebP, GIF, HEIC up to 15 MB
+- Videos: MP4, MOV, WebM up to 80 MB
+- One file per request, up to 8 files in a guest batch
+- Album cap: 300 files or 2 GB
