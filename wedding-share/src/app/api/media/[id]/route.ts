@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
-import { bytesBody, parseRange } from "@/lib/http";
+import { bytesBody, capRange, parseRange } from "@/lib/http";
+import { MAX_MEDIA_SLICE_BYTES } from "@/lib/limits";
 import { asBuffer } from "@/lib/media";
 
 export const runtime = "nodejs";
@@ -19,7 +20,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!row) return new Response("Not found", { status: 404 });
 
   const data = asBuffer(row.data);
-  const range = parseRange(request.headers.get("range"), data.length);
+  const requested = parseRange(request.headers.get("range"), data.length);
+  const range = requested ? capRange(requested, MAX_MEDIA_SLICE_BYTES) : null;
   const headers = new Headers({
     "content-type": row.mime_type,
     "accept-ranges": "bytes",

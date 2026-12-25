@@ -23,38 +23,55 @@ type UploadItem = {
 };
 
 const MAX_BATCH = 8;
+const CHUNK_BYTES = 3 * 1024 * 1024;
 
-function uploadWithProgress(
+async function readError(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { error?: string };
+    return data.error || "Upload failed. Please try again.";
+  } catch {
+    return "Upload failed. Please try again.";
+  }
+}
+
+async function uploadWithProgress(
   file: File,
   guestName: string,
   message: string,
   onProgress: (value: number) => void,
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/upload");
-    xhr.responseType = "json";
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve();
-        return;
-      }
-      const errorText =
-        (xhr.response && typeof xhr.response === "object" && "error" in xhr.response
-          ? String(xhr.response.error)
-          : "") || "Upload failed. Please try again.";
-      reject(new Error(errorText));
-    };
-    xhr.onerror = () => reject(new Error("Network error. Please try again."));
-    const body = new FormData();
-    body.set("file", file);
-    body.set("guestName", guestName.trim());
-    if (message.trim()) body.set("message", message.trim());
-    xhr.send(body);
+  const start = await fetch("/api/upload/start", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      guestName: guestName.trim(),
+      message: message.trim(),
+      originalName: file.name,
+      byteSize: file.size,
+    }),
   });
+  if (!start.ok) throw new Error(await readError(start));
+  const { uploadId } = (await start.json()) as { uploadId: string };
+
+  let offset = 0;
+  while (offset < file.size) {
+    const chunk = file.slice(offset, offset + CHUNK_BYTES);
+    const response = await fetch(`/api/upload/chunk?id=${encodeURIComponent(uploadId)}&offset=${offset}`, {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream" },
+      body: chunk,
+    });
+    if (!response.ok) throw new Error(await readError(response));
+    offset += chunk.size;
+    onProgress(Math.min(1, offset / file.size));
+  }
+
+  const finish = await fetch("/api/upload/finish", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ uploadId }),
+  });
+  if (!finish.ok) throw new Error(await readError(finish));
 }
 
 export function GuestAlbum({ initial }: { initial: Settings }) {

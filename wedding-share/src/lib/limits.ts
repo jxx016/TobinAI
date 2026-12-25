@@ -1,6 +1,8 @@
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 80 * 1024 * 1024;
 export const MAX_REQUEST_BYTES = 82 * 1024 * 1024;
+export const MAX_CHUNK_BYTES = 3 * 1024 * 1024;
+export const MAX_MEDIA_SLICE_BYTES = 2 * 1024 * 1024;
 export const MAX_FILES_PER_BATCH = 8;
 export const MAX_ALBUM_FILES = 300;
 export const MAX_ALBUM_BYTES = 2 * 1024 * 1024 * 1024;

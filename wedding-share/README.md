@@ -11,11 +11,18 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The couple view is [http://localhost:3000/host](http://localhost:3000/host). The printable card is [http://localhost:3000/card](http://localhost:3000/card).
 
-Local data lives in `.pglite/`. Published hosting uses Postgres (`cursor-app.json`) and stores media bytes in the database, because local disk does not survive a restart.
+Local data lives in `.pglite/`. Production hosting uses Postgres through `DATABASE_URL` and stores media bytes in the database, because local disk does not survive a restart.
+
+## Netlify
+
+Set the site base directory to `wedding-share`. Add `DATABASE_URL` in Netlify environment variables with Builds and Functions scopes. Do not put the database URL in `netlify.toml`.
+
+Guest files are uploaded in 3 MB pieces so they fit Netlify Function request limits. Media is served in 2 MB ranges so photos and videos can play back.
 
 ## Limits
 
 - Photos: JPEG, PNG, WebP, GIF, HEIC up to 15 MB
 - Videos: MP4, MOV, WebM up to 80 MB
-- One file per request, up to 8 files in a guest batch
+- Guest name is required
+- Up to 8 files in a guest batch
 - Album cap: 300 files or 2 GB

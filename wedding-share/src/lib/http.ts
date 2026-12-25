@@ -22,3 +22,11 @@ export function parseRange(header: string | null, size: number): { start: number
   }
   return { start, end };
 }
+
+export function capRange(
+  range: { start: number; end: number },
+  maxBytes: number,
+): { start: number; end: number } {
+  if (range.end - range.start + 1 <= maxBytes) return range;
+  return { start: range.start, end: range.start + maxBytes - 1 };
+}
