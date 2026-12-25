@@ -5,7 +5,21 @@ const url = process.env.DATABASE_URL?.trim() ?? "";
 const files = (await readdir("migrations").catch(() => []))
   .filter((f) => f.endsWith(".sql"))
   .sort();
-if (url === "" || files.length === 0) {
+const usable = /^postgres(ql)?:\/\//i.test(url);
+if (!usable || files.length === 0) {
+  // Netlify CLI local builds inject a masked secret, which cannot open Postgres.
+  // Cloud builds receive the real URL and still run migrations.
+  const netlifyBuild =
+    Boolean(process.env.NETLIFY || process.env.NETLIFY_LOCAL || process.env.DEPLOY_ID) ||
+    process.env.npm_lifecycle_event === "build";
+  if (url !== "" && !usable && netlifyBuild) {
+    console.log("migrate: DATABASE_URL is unavailable in this build environment");
+    process.exit(0);
+  }
+  if (url !== "" && !usable) {
+    console.error("migrate: DATABASE_URL is not a Postgres connection string");
+    process.exit(1);
+  }
   console.log("migrate: nothing to do");
   process.exit(0);
 }

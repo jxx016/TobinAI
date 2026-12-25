@@ -1,4 +1,4 @@
-import { getSettings } from "@/lib/album";
+import { getSettings, isPublishedHost } from "@/lib/album";
 import { json } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -6,8 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const settings = await getSettings();
-  const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
-  if (!published) {
+  if (!isPublishedHost()) {
     return json({ mode: "local", hostPath: `/host/${settings.host_token}` });
   }
   if (!settings.host_claimed) {

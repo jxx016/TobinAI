@@ -25,6 +25,14 @@ function newToken(): string {
   return randomBytes(24).toString("base64url");
 }
 
+export function isPublishedHost(): boolean {
+  return (
+    (process.env.CURSOR_APP_ID?.trim() ?? "") !== "" ||
+    (process.env.NETLIFY?.trim() ?? "") !== "" ||
+    (process.env.DATABASE_URL?.trim() ?? "") !== ""
+  );
+}
+
 export async function getSettings(): Promise<AlbumSettings> {
   const rows = await sql<AlbumSettings>(
     "select couple_names, welcome_line, guest_base_url, host_token, host_claimed from album_settings where id = 1",
