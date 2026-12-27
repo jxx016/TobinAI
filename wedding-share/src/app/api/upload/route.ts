@@ -1,4 +1,5 @@
 import { albumHasRoom, insertUpload } from "@/lib/album";
+import { guestShareError, parseIsPrivate } from "@/lib/guest-share";
 import { json } from "@/lib/http";
 import { MAX_GUEST_MESSAGE, MAX_GUEST_NAME, MAX_REQUEST_BYTES, MAX_TABLE_LABEL } from "@/lib/limits";
 import { detectMedia, maxBytesFor } from "@/lib/media";
@@ -35,13 +36,13 @@ export async function POST(request: Request) {
   }
 
   const guestName = String(form.get("guestName") ?? "").trim().slice(0, MAX_GUEST_NAME);
-  if (!guestName) {
-    return json({ error: "Please enter your name before sharing." }, 400);
-  }
+  const isPrivate = parseIsPrivate(form.get("isPrivate"));
   const tableRaw = String(form.get("tableLabel") ?? "").trim();
   const tableLabel = tableRaw === "" ? null : tableRaw.slice(0, MAX_TABLE_LABEL);
   const messageRaw = String(form.get("message") ?? "").trim();
   const message = messageRaw === "" ? null : messageRaw.slice(0, MAX_GUEST_MESSAGE);
+  const shareError = guestShareError({ guestName, message, isPrivate, hasMedia: true });
+  if (shareError) return json({ error: shareError }, 400);
 
   const bytes = Buffer.from(await file.arrayBuffer());
   if (bytes.length > MAX_REQUEST_BYTES) {
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
     bytes,
     category: null,
     tableLabel,
+    isPrivate,
   });
 
   return json({
@@ -82,7 +84,8 @@ export async function POST(request: Request) {
       kind: saved.kind,
       byteSize: saved.byte_size,
       createdAt: saved.created_at,
-      url: `/api/media/${saved.id}`,
+      isPrivate: saved.is_private === true,
+      url: saved.is_private ? null : `/api/media/${saved.id}`,
     },
   });
 }

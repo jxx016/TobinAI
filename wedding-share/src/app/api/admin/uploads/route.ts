@@ -13,16 +13,22 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const category = url.searchParams.get("category") ?? "all";
   const status = url.searchParams.get("status") ?? "all";
+  const visibility = url.searchParams.get("visibility") ?? "all";
   if (category !== "all" && !isPhotoCategory(category)) {
     return json({ error: "Choose a valid category." }, 400);
   }
   if (status !== "all" && !isUploadStatus(status)) {
     return json({ error: "Choose a valid status." }, 400);
   }
+  if (visibility !== "all" && visibility !== "public" && visibility !== "private") {
+    return json({ error: "Choose a valid visibility." }, 400);
+  }
 
-  const uploads = (await listUploads({ includeHidden: true })).filter((item) => {
+  const uploads = (await listUploads({ includeHidden: true, includePrivate: true })).filter((item) => {
     if (category !== "all" && item.category !== category) return false;
     if (status !== "all" && item.status !== status) return false;
+    if (visibility === "public" && item.is_private) return false;
+    if (visibility === "private" && !item.is_private) return false;
     return true;
   });
 

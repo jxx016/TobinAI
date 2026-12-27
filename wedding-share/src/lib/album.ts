@@ -22,7 +22,7 @@ export type UploadMeta = {
   message: string | null;
   original_name: string;
   mime_type: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "note";
   byte_size: number;
   created_at: string;
   category: PhotoCategory | null;
@@ -30,10 +30,11 @@ export type UploadMeta = {
   table_label: string | null;
   ai_score: number | string | null;
   ai_verdict: string | null;
+  is_private: boolean;
 };
 
 const UPLOAD_META_COLUMNS = `id, guest_name, message, original_name, mime_type, kind, byte_size, created_at,
-  category, status, table_label, ai_score, ai_verdict`;
+  category, status, table_label, ai_score, ai_verdict, is_private`;
 
 function newToken(): string {
   return randomBytes(24).toString("base64url");
@@ -80,12 +81,18 @@ export async function requireHost(token: string | undefined): Promise<AlbumSetti
   return tokensMatch(settings.host_token, token) ? settings : null;
 }
 
-export async function listUploads(options?: { includeHidden?: boolean }): Promise<UploadMeta[]> {
-  const hiddenClause = options?.includeHidden ? "" : "where status <> 'hidden'";
+export async function listUploads(options?: {
+  includeHidden?: boolean;
+  includePrivate?: boolean;
+}): Promise<UploadMeta[]> {
+  const clauses: string[] = [];
+  if (!options?.includeHidden) clauses.push("status <> 'hidden'");
+  if (!options?.includePrivate) clauses.push("is_private = false");
+  const where = clauses.length > 0 ? `where ${clauses.join(" and ")}` : "";
   return sql<UploadMeta>(
     `select ${UPLOAD_META_COLUMNS}
      from uploads
-     ${hiddenClause}
+     ${where}
      order by created_at desc`,
   );
 }
@@ -114,16 +121,17 @@ export async function insertUpload(input: {
   message: string | null;
   originalName: string;
   mime: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "note";
   bytes: Buffer;
   category: PhotoCategory | null;
   tableLabel: string | null;
+  isPrivate?: boolean;
 }): Promise<UploadMeta> {
   const id = randomUUID();
   await sql(
     `insert into uploads (
-       id, guest_name, message, original_name, mime_type, kind, byte_size, data, category, status, table_label
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10)`,
+       id, guest_name, message, original_name, mime_type, kind, byte_size, data, category, status, table_label, is_private
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10, $11)`,
     [
       id,
       input.guestName,
@@ -135,6 +143,7 @@ export async function insertUpload(input: {
       input.bytes,
       input.category,
       input.tableLabel,
+      input.isPrivate === true,
     ],
   );
   const saved = await getUploadMeta(id);
@@ -223,7 +232,7 @@ export function publicUpload(item: UploadMeta) {
     createdAt: item.created_at,
     category: item.category,
     tableLabel: item.table_label,
-    url: `/api/media/${item.id}`,
+    url: item.kind === "note" ? null : `/api/media/${item.id}`,
   };
 }
 
@@ -233,7 +242,8 @@ export function adminUpload(item: UploadMeta) {
     status: item.status,
     aiScore: item.ai_score === null || item.ai_score === undefined ? null : Number(item.ai_score),
     aiVerdict: item.ai_verdict,
-    url: `/api/admin/media/${item.id}`,
+    isPrivate: item.is_private === true,
+    url: item.kind === "note" ? null : `/api/admin/media/${item.id}`,
   };
 }
 

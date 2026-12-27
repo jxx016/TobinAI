@@ -408,6 +408,20 @@ textarea {
   flex: 1;
 }
 
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-note {
+  display: block;
+  padding: 18px 14px;
+  min-height: 120px;
+  color: var(--ink);
+  text-align: left;
+}
+
 .admin-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

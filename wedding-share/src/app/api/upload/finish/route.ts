@@ -1,4 +1,5 @@
 import { albumHasRoom, insertUpload } from "@/lib/album";
+import { guestShareError } from "@/lib/guest-share";
 import { json } from "@/lib/http";
 import { detectMedia, maxBytesFor } from "@/lib/media";
 import { finishUploadSession } from "@/lib/upload-session";
@@ -26,6 +27,14 @@ export async function POST(request: Request) {
     return json({ error: error instanceof Error ? error.message : "Could not finish that upload." }, 400);
   }
 
+  const shareError = guestShareError({
+    guestName: finished.guestName,
+    message: finished.message,
+    isPrivate: finished.isPrivate,
+    hasMedia: true,
+  });
+  if (shareError) return json({ error: shareError }, 400);
+
   const detected = detectMedia(finished.bytes);
   if (!detected) {
     return json({ error: "Please share a photo or video (JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, or WebM)." }, 415);
@@ -47,6 +56,7 @@ export async function POST(request: Request) {
     bytes: finished.bytes,
     category: null,
     tableLabel: finished.tableLabel,
+    isPrivate: finished.isPrivate,
   });
 
   return json({
@@ -61,7 +71,8 @@ export async function POST(request: Request) {
       createdAt: saved.created_at,
       category: saved.category,
       tableLabel: saved.table_label,
-      url: `/api/media/${saved.id}`,
+      isPrivate: saved.is_private === true,
+      url: saved.is_private || saved.kind === "note" ? null : `/api/media/${saved.id}`,
     },
   });
 }

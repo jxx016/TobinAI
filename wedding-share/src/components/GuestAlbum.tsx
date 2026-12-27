@@ -17,16 +17,19 @@ type UploadItem = {
   message: string | null;
   originalName: string;
   mimeType: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "note";
   byteSize: number;
   createdAt: string;
   category: PhotoCategory | null;
   tableLabel: string | null;
-  url: string;
+  url: string | null;
 };
 
 const MAX_BATCH = 8;
 const CHUNK_BYTES = 3 * 1024 * 1024;
+const HERO_SUBTITLE =
+  "Share a moment from John & Agnes’ wedding! Upload your favorite candid photo from tonight along with a heartfelt message for us. All public submissions are automatically entered into our photo contest—our favorite authentic moment & message wins a pair of AirPods 4!";
+const MESSAGE_PLACEHOLDER = "Write a heartfelt note, a favorite memory with us, or your best wish...";
 
 async function readError(response: Response): Promise<string> {
   try {
@@ -42,6 +45,7 @@ async function uploadWithProgress(
   guestName: string,
   message: string,
   tableLabel: string,
+  isPrivate: boolean,
   onProgress: (value: number) => void,
 ): Promise<void> {
   const start = await fetch("/api/upload/start", {
@@ -51,6 +55,7 @@ async function uploadWithProgress(
       guestName: guestName.trim(),
       message: message.trim(),
       tableLabel: tableLabel.trim(),
+      isPrivate,
       originalName: file.name,
       byteSize: file.size,
     }),
@@ -84,6 +89,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const [guestName, setGuestName] = useState("");
   const [guestMessage, setGuestMessage] = useState("");
   const [tableLabel, setTableLabel] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -91,6 +97,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const nameReady = guestName.trim().length > 0;
+  const messageReady = guestMessage.trim().length > 0;
 
   const loadGallery = useCallback(async () => {
     const response = await fetch("/api/gallery", { cache: "no-store" });
@@ -118,9 +125,21 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     [],
   );
 
-  function requireReady(): boolean {
+  function requireReady(needsMedia: boolean): boolean {
     if (!nameReady) {
       setStatus({ kind: "err", text: "Please enter your name before sharing." });
+      return false;
+    }
+    if (!isPrivate && !messageReady) {
+      setStatus({ kind: "err", text: "Please add a heartfelt message for contest entries." });
+      return false;
+    }
+    if (!isPrivate && needsMedia && !messageReady) {
+      setStatus({ kind: "err", text: "Please add a heartfelt message for contest entries." });
+      return false;
+    }
+    if (isPrivate && !needsMedia && !messageReady) {
+      setStatus({ kind: "err", text: "Please add a message or a photo." });
       return false;
     }
     return true;
@@ -128,7 +147,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
 
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    if (!requireReady()) {
+    if (!requireReady(true)) {
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
       return;
@@ -140,14 +159,20 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
-        await uploadWithProgress(file, guestName, guestMessage, tableLabel, (value) => {
+        await uploadWithProgress(file, guestName, guestMessage, tableLabel, isPrivate, (value) => {
           setProgress((index + value) / files.length);
         });
       }
       setProgress(1);
       setStatus({
         kind: "ok",
-        text: files.length === 1 ? "Thank you — your upload is in the album." : `Thank you — ${files.length} files are in the album.`,
+        text: isPrivate
+          ? files.length === 1
+            ? "Thank you — your private share is with John & Agnes."
+            : `Thank you — ${files.length} private files are with John & Agnes.`
+          : files.length === 1
+            ? "Thank you — your upload is in the album."
+            : `Thank you — ${files.length} files are in the album.`,
       });
       await loadGallery();
     } catch (error) {
@@ -162,13 +187,40 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     }
   }
 
+  async function sendPrivateNote() {
+    if (!requireReady(false)) return;
+    setBusy(true);
+    setStatus(null);
+    try {
+      const response = await fetch("/api/upload/note", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          guestName: guestName.trim(),
+          message: guestMessage.trim(),
+          tableLabel: tableLabel.trim(),
+          isPrivate: true,
+        }),
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      setStatus({ kind: "ok", text: "Thank you — your private note is with John & Agnes." });
+    } catch (error) {
+      setStatus({
+        kind: "err",
+        text: error instanceof Error ? error.message : "Could not send that note.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="shell">
       <header className="hero">
         <p className="kicker">Wedding album</p>
         <h1 className="sr-only">{settings.coupleNames}</h1>
         <Monogram names={settings.coupleNames} />
-        <p className="welcome">{settings.welcomeLine}</p>
+        <p className="welcome">{HERO_SUBTITLE}</p>
       </header>
 
       <section className="card stack">
@@ -186,13 +238,13 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
         </label>
 
         <label>
-          Message to the bride and groom (optional)
+          Message to the bride and groom
           <textarea
             maxLength={280}
             rows={3}
             value={guestMessage}
             onChange={(event) => setGuestMessage(event.target.value)}
-            placeholder="Wishing you a lifetime of joy"
+            placeholder={MESSAGE_PLACEHOLDER}
           />
         </label>
 
@@ -207,13 +259,35 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           />
         </label>
 
+        <fieldset className="category-pick">
+          <legend>Who can see this?</legend>
+          <label className="category-option">
+            <input
+              type="radio"
+              name="visibility"
+              checked={!isPrivate}
+              onChange={() => setIsPrivate(false)}
+            />
+            Share in public gallery & enter photo contest (AirPods 4)
+          </label>
+          <label className="category-option">
+            <input
+              type="radio"
+              name="visibility"
+              checked={isPrivate}
+              onChange={() => setIsPrivate(true)}
+            />
+            Private — just for John & Agnes
+          </label>
+        </fieldset>
+
         <div className="actions">
           <button
             className="btn"
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireReady()) return;
+              if (!requireReady(true)) return;
               libraryRef.current?.click();
             }}
           >
@@ -224,13 +298,19 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireReady()) return;
+              if (!requireReady(true)) return;
               cameraRef.current?.click();
             }}
           >
             Take photo or video
           </button>
         </div>
+
+        {isPrivate ? (
+          <button className="btn secondary" type="button" disabled={busy} onClick={() => void sendPrivateNote()}>
+            Send private note
+          </button>
+        ) : null}
 
         <input
           ref={libraryRef}
@@ -249,7 +329,10 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           onChange={(event) => void handleFiles(event.target.files)}
         />
 
-        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name is required.</p>
+        <p className="hint">
+          {remainingHint} Up to {MAX_BATCH} files at a time. Your name and a heartfelt message are required for contest
+          entries.
+        </p>
 
         {busy || progress > 0 ? (
           <div className="progress" aria-label="Upload progress">
@@ -271,13 +354,13 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
         <div className="grid">
           {uploads.map((item) => (
             <figure className="tile" key={item.id}>
-              {item.kind === "video" ? (
+              {item.kind === "video" && item.url ? (
                 <video src={item.url} controls playsInline preload="metadata" />
-              ) : (
+              ) : item.url ? (
                 // User uploads are served by our API; next/image is a poor fit for HEIC and blobs.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.url} alt={item.guestName ? `Shared by ${item.guestName}` : "Wedding photo"} />
-              )}
+              ) : null}
               <figcaption>
                 <strong>{item.guestName || "A guest"}</strong>
                 {item.message ? <span className="guest-message">{item.message}</span> : null}

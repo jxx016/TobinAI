@@ -16,11 +16,12 @@ type UploadItem = {
   message: string | null;
   originalName: string;
   mimeType: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "note";
   byteSize: number;
   createdAt: string;
-  url: string;
-  downloadUrl: string;
+  isPrivate?: boolean;
+  url: string | null;
+  downloadUrl: string | null;
 };
 
 function formatSize(bytes: number): string {
@@ -142,7 +143,9 @@ export function HostAlbum({ token }: { token: string }) {
         <div className="host-list">
           {uploads.map((item) => (
             <article className="host-item" key={item.id}>
-              {item.kind === "video" ? (
+              {item.kind === "note" || !item.url ? (
+                <p className="guest-message">{item.message || "Private note"}</p>
+              ) : item.kind === "video" ? (
                 <video src={item.url} muted playsInline preload="metadata" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -152,12 +155,15 @@ export function HostAlbum({ token }: { token: string }) {
                 <strong>{item.originalName}</strong>
                 <p className="hint">
                   {item.guestName || "A guest"} · {item.kind} · {formatSize(item.byteSize)}
+                  {item.isPrivate ? " · Private" : ""}
                 </p>
                 {item.message ? <p className="guest-message">{item.message}</p> : null}
                 <div className="host-actions">
-                  <a className="btn secondary" href={item.downloadUrl}>
-                    Download
-                  </a>
+                  {item.downloadUrl ? (
+                    <a className="btn secondary" href={item.downloadUrl}>
+                      Download
+                    </a>
+                  ) : null}
                   <button className="btn secondary" type="button" onClick={() => void removeUpload(item.id)}>
                     Delete
                   </button>

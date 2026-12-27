@@ -6,8 +6,8 @@ import { PHOTO_CATEGORIES, categoryLabel, type PhotoCategory } from "@/lib/categ
 type PresentItem = {
   id: string;
   guestName: string | null;
-  kind: "photo" | "video";
-  url: string;
+  kind: "photo" | "video" | "note";
+  url: string | null;
   aiScore: number | null;
   aiVerdict: string | null;
 };
@@ -130,7 +130,7 @@ export function AdminPresent() {
       {phase === "scanning" ? (
         <div className="present-scan">
           <p>Scanning {data?.submissionCount ?? 0} submissions...</p>
-          {scanItem ? (
+          {scanItem?.url ? (
             scanItem.kind === "video" ? (
               <video src={scanItem.url} muted autoPlay playsInline />
             ) : (
@@ -150,12 +150,12 @@ export function AdminPresent() {
           {(data?.finalists ?? []).length === 0 ? <p>No finalists shortlisted yet.</p> : null}
           {(data?.finalists ?? []).map((item) => (
             <figure key={item.id}>
-              {item.kind === "video" ? (
+              {item.kind === "video" && item.url ? (
                 <video src={item.url} muted playsInline controls />
-              ) : (
+              ) : item.url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.url} alt={item.guestName || "Finalist"} />
-              )}
+              ) : null}
               <figcaption>
                 <strong>{item.guestName || "A guest"}</strong>
                 {item.aiScore !== null ? <span>Score {item.aiScore}</span> : null}

@@ -11,7 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
   const settings = await requireHost(token);
   if (!settings) return json({ error: "Host link is invalid." }, 404);
 
-  const uploads = await listUploads({ includeHidden: true });
+  const uploads = await listUploads({ includeHidden: true, includePrivate: true });
   return json({
     settings: publicSettings(settings),
     hostPath: `/host/${settings.host_token}`,
@@ -24,8 +24,9 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       kind: item.kind,
       byteSize: item.byte_size,
       createdAt: item.created_at,
-      url: `/api/host/${settings.host_token}/download/${item.id}`,
-      downloadUrl: `/api/host/${settings.host_token}/download/${item.id}`,
+      isPrivate: item.is_private === true,
+      url: item.kind === "note" ? null : `/api/host/${settings.host_token}/download/${item.id}`,
+      downloadUrl: item.kind === "note" ? null : `/api/host/${settings.host_token}/download/${item.id}`,
     })),
   });
 }

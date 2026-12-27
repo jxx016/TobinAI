@@ -14,6 +14,7 @@ export type UploadSession = {
   data: unknown;
   category: PhotoCategory | null;
   table_label: string | null;
+  is_private: boolean;
 };
 
 export async function createUploadSession(input: {
@@ -23,13 +24,23 @@ export async function createUploadSession(input: {
   expectedSize: number;
   category: PhotoCategory | null;
   tableLabel: string | null;
+  isPrivate: boolean;
 }): Promise<string> {
   await sql("delete from upload_sessions where created_at < now() - interval '2 hours'");
   const id = randomUUID();
   await sql(
-    `insert into upload_sessions (id, guest_name, message, original_name, expected_size, category, table_label)
-     values ($1, $2, $3, $4, $5, $6, $7)`,
-    [id, input.guestName, input.message, input.originalName, input.expectedSize, input.category, input.tableLabel],
+    `insert into upload_sessions (id, guest_name, message, original_name, expected_size, category, table_label, is_private)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      id,
+      input.guestName,
+      input.message,
+      input.originalName,
+      input.expectedSize,
+      input.category,
+      input.tableLabel,
+      input.isPrivate,
+    ],
   );
   return id;
 }
@@ -45,7 +56,7 @@ export async function appendUploadChunk(id: string, offset: number, chunk: Buffe
      where id = $1
        and received_size = $2
        and received_size + $4 <= expected_size
-     returning id, guest_name, message, original_name, expected_size, received_size, data, category, table_label`,
+     returning id, guest_name, message, original_name, expected_size, received_size, data, category, table_label, is_private`,
     [id, offset, chunk, chunk.length],
   );
   if (!rows[0]) throw new Error("Could not save that upload piece.");
@@ -59,9 +70,10 @@ export async function finishUploadSession(id: string): Promise<{
   bytes: Buffer;
   category: PhotoCategory | null;
   tableLabel: string | null;
+  isPrivate: boolean;
 }> {
   const rows = await sql<UploadSession>(
-    `select id, guest_name, message, original_name, expected_size, received_size, data, category, table_label
+    `select id, guest_name, message, original_name, expected_size, received_size, data, category, table_label, is_private
      from upload_sessions where id = $1`,
     [id],
   );
@@ -78,5 +90,6 @@ export async function finishUploadSession(id: string): Promise<{
     bytes: asBuffer(session.data),
     category: session.category,
     tableLabel: session.table_label,
+    isPrivate: session.is_private === true,
   };
 }

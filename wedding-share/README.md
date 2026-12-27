@@ -15,7 +15,7 @@ Local data lives in `.pglite/`. Production hosting uses Postgres through `DATABA
 
 ## Admin
 
-`/admin/login` uses `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Guests upload with a name; John can tag categories in admin. Hidden photos stay out of the public gallery.
+`/admin/login` uses `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Guests upload with a name and can choose public contest entries or private couple-only shares. John can tag categories in admin. Hidden and private photos stay out of the public gallery.
 
 ## Netlify
 
@@ -28,5 +28,7 @@ Guest files are uploaded in 3 MB pieces so they fit Netlify Function request lim
 - Photos: JPEG, PNG, WebP, GIF, HEIC up to 15 MB
 - Videos: MP4, MOV, WebM up to 80 MB
 - Guest name is required
+- Public contest entries also need a heartfelt message
+- Private shares need a name and either a message or a photo
 - Up to 8 files in a guest batch
 - Album cap: 300 files or 2 GB

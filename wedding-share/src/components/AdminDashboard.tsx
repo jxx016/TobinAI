@@ -11,21 +11,28 @@ type AdminItem = {
   message: string | null;
   originalName: string;
   mimeType: string;
-  kind: "photo" | "video";
+  kind: "photo" | "video" | "note";
   createdAt: string;
   category: PhotoCategory | null;
   tableLabel: string | null;
   status: UploadStatus;
   aiScore: number | null;
   aiVerdict: string | null;
-  url: string;
+  isPrivate: boolean;
+  url: string | null;
 };
 
 const STATUSES: Array<"all" | UploadStatus> = ["all", "pending", "shortlisted", "hidden"];
+const VISIBILITY_TABS = [
+  { id: "all", label: "All" },
+  { id: "public", label: "Public (Contest)" },
+  { id: "private", label: "Private (Couple Only)" },
+] as const;
 
 export function AdminDashboard() {
   const [category, setCategory] = useState<"all" | PhotoCategory>("all");
   const [status, setStatus] = useState<"all" | UploadStatus>("all");
+  const [visibility, setVisibility] = useState<(typeof VISIBILITY_TABS)[number]["id"]>("all");
   const [uploads, setUploads] = useState<AdminItem[]>([]);
   const [agentLogs, setAgentLogs] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -40,7 +47,7 @@ export function AdminDashboard() {
     setLoading(true);
     setError("");
     try {
-      const params = new URLSearchParams({ category, status });
+      const params = new URLSearchParams({ category, status, visibility });
       const response = await fetch(`/api/admin/uploads?${params}`, { cache: "no-store" });
       if (response.status === 401) {
         window.location.replace("/admin/login");
@@ -58,7 +65,7 @@ export function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [category, status]);
+  }, [category, status, visibility]);
 
   useEffect(() => {
     void load();
@@ -151,6 +158,20 @@ export function AdminDashboard() {
       </header>
 
       <section className="card stack">
+        <div className="admin-tabs" role="tablist" aria-label="Visibility">
+          {VISIBILITY_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={visibility === tab.id ? "btn" : "btn secondary"}
+              type="button"
+              role="tab"
+              aria-selected={visibility === tab.id}
+              onClick={() => setVisibility(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
         <div className="admin-filters">
           <label>
             Category
@@ -201,7 +222,9 @@ export function AdminDashboard() {
         {uploads.map((item) => (
           <article className={`admin-tile status-${item.status}`} key={item.id}>
             <button className="admin-thumb" type="button" onClick={() => openItem(item)}>
-              {item.kind === "video" ? (
+              {item.kind === "note" || !item.url ? (
+                <span className="admin-note">{item.message || "Private note"}</span>
+              ) : item.kind === "video" ? (
                 <video src={item.url} muted playsInline preload="metadata" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -211,7 +234,7 @@ export function AdminDashboard() {
             <div className="admin-tile-body">
               <strong>{item.guestName || "A guest"}</strong>
               <p className="hint">
-                {categoryLabel(item.category)} · {item.status}
+                {item.isPrivate ? "Private" : "Public"} · {categoryLabel(item.category)} · {item.status}
                 {item.tableLabel ? ` · ${item.tableLabel}` : ""}
               </p>
               <div className="host-actions">
@@ -243,7 +266,9 @@ export function AdminDashboard() {
             <button className="btn secondary" type="button" onClick={() => setActive(null)}>
               Close
             </button>
-            {active.kind === "video" ? (
+            {active.kind === "note" || !active.url ? (
+              <p className="guest-message">{active.message || "Private note"}</p>
+            ) : active.kind === "video" ? (
               <video src={active.url} controls playsInline />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
