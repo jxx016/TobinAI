@@ -134,6 +134,8 @@ label {
 
 input[type="text"],
 input[type="url"],
+input[type="password"],
+select,
 textarea {
   width: 100%;
   border: 1px solid var(--line);
@@ -141,6 +143,31 @@ textarea {
   color: var(--ink);
   border-radius: 12px;
   padding: 12px 14px;
+}
+
+.category-pick {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.category-pick legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.category-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.category-option input {
+  width: auto;
 }
 
 .actions {
@@ -357,6 +384,181 @@ textarea {
 @media (min-width: 720px) {
   .grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.admin-shell {
+  width: min(1120px, calc(100% - 28px));
+  margin: 0 auto;
+  padding: 24px 0 56px;
+}
+
+.admin-top,
+.admin-top-actions,
+.admin-filters {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-filters label {
+  min-width: min(280px, 100%);
+  flex: 1;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-tile {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.admin-tile.status-hidden {
+  opacity: 0.62;
+}
+
+.admin-thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: #efe6d6;
+  cursor: pointer;
+}
+
+.admin-thumb img,
+.admin-thumb video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
+}
+
+.admin-tile-body {
+  padding: 10px;
+}
+
+.admin-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(32, 24, 16, 0.62);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  z-index: 20;
+}
+
+.admin-modal-card {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.admin-modal-card img,
+.admin-modal-card video {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  background: #111;
+  border-radius: 12px;
+}
+
+.present-shell {
+  min-height: 100vh;
+  background: #07080c;
+  color: #f4f1ea;
+  padding: 28px;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.present-shell h1 {
+  font-family: var(--font-serif), serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 600;
+}
+
+.present-kicker,
+.present-hint {
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b7b1a4;
+  font-size: 0.82rem;
+}
+
+.present-idle,
+.present-scan {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  padding-top: 8vh;
+}
+
+.present-scan img,
+.present-scan video {
+  width: min(520px, 100%);
+  max-height: 58vh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.present-log {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1.6;
+  max-width: 48rem;
+}
+
+.present-finalists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.present-finalists figure {
+  background: #12141c;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.present-finalists img,
+.present-finalists video {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+}
+
+.present-finalists figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+}
+
+.present-error {
+  color: #f0b4ae;
+}
+
+@media (max-width: 800px) {
+  .present-finalists {
+    grid-template-columns: 1fr;
   }
 }
 

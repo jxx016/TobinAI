@@ -1,6 +1,12 @@
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
 import { MAX_ALBUM_BYTES, MAX_ALBUM_FILES } from "./limits";
+import {
+  MAX_FINALISTS,
+  type PhotoCategory,
+  type UploadStatus,
+  isPhotoCategory,
+} from "./categories";
 
 export type AlbumSettings = {
   couple_names: string;
@@ -19,7 +25,15 @@ export type UploadMeta = {
   kind: "photo" | "video";
   byte_size: number;
   created_at: string;
+  category: PhotoCategory | null;
+  status: UploadStatus;
+  table_label: string | null;
+  ai_score: number | string | null;
+  ai_verdict: string | null;
 };
+
+const UPLOAD_META_COLUMNS = `id, guest_name, message, original_name, mime_type, kind, byte_size, created_at,
+  category, status, table_label, ai_score, ai_verdict`;
 
 function newToken(): string {
   return randomBytes(24).toString("base64url");
@@ -66,12 +80,19 @@ export async function requireHost(token: string | undefined): Promise<AlbumSetti
   return tokensMatch(settings.host_token, token) ? settings : null;
 }
 
-export async function listUploads(): Promise<UploadMeta[]> {
+export async function listUploads(options?: { includeHidden?: boolean }): Promise<UploadMeta[]> {
+  const hiddenClause = options?.includeHidden ? "" : "where status <> 'hidden'";
   return sql<UploadMeta>(
-    `select id, guest_name, message, original_name, mime_type, kind, byte_size, created_at
+    `select ${UPLOAD_META_COLUMNS}
      from uploads
+     ${hiddenClause}
      order by created_at desc`,
   );
+}
+
+export async function getUploadMeta(id: string): Promise<UploadMeta | null> {
+  const rows = await sql<UploadMeta>(`select ${UPLOAD_META_COLUMNS} from uploads where id = $1`, [id]);
+  return rows[0] ?? null;
 }
 
 export async function albumUsage(): Promise<{ files: number; bytes: number }> {
@@ -95,11 +116,14 @@ export async function insertUpload(input: {
   mime: string;
   kind: "photo" | "video";
   bytes: Buffer;
+  category: PhotoCategory;
+  tableLabel: string | null;
 }): Promise<UploadMeta> {
   const id = randomUUID();
   await sql(
-    `insert into uploads (id, guest_name, message, original_name, mime_type, kind, byte_size, data)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    `insert into uploads (
+       id, guest_name, message, original_name, mime_type, kind, byte_size, data, category, status, table_label
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10)`,
     [
       id,
       input.guestName,
@@ -109,14 +133,108 @@ export async function insertUpload(input: {
       input.kind,
       input.bytes.length,
       input.bytes,
+      input.category,
+      input.tableLabel,
     ],
   );
-  const rows = await sql<UploadMeta>(
-    `select id, guest_name, message, original_name, mime_type, kind, byte_size, created_at
-     from uploads where id = $1`,
-    [id],
+  const saved = await getUploadMeta(id);
+  if (!saved) throw new Error("Could not save that upload.");
+  return saved;
+}
+
+export async function countFinalists(category: PhotoCategory, exceptId?: string): Promise<number> {
+  const rows = await sql<{ n: string }>(
+    `select count(*)::text as n from uploads
+     where category = $1 and status = 'shortlisted' and ($2::uuid is null or id <> $2)`,
+    [category, exceptId ?? null],
   );
-  return rows[0];
+  return Number(rows[0]?.n ?? 0);
+}
+
+export async function updateUploadAdmin(
+  id: string,
+  patch: {
+    category?: PhotoCategory | null;
+    status?: UploadStatus;
+    aiScore?: number | null;
+    aiVerdict?: string | null;
+  },
+): Promise<UploadMeta> {
+  const current = await getUploadMeta(id);
+  if (!current) throw new Error("Upload not found.");
+
+  const category = patch.category === undefined ? current.category : patch.category;
+  const status = patch.status ?? current.status;
+  if (category !== null && !isPhotoCategory(category)) throw new Error("Choose a valid category.");
+
+  if (status === "shortlisted") {
+    if (!category) throw new Error("Give this photo a category before shortlisting it.");
+    const others = await countFinalists(category, id);
+    if (others >= MAX_FINALISTS) {
+      throw new Error("Each category can have at most 3 finalists.");
+    }
+  }
+
+  await sql(
+    `update uploads
+     set category = $2,
+         status = $3,
+         ai_score = $4,
+         ai_verdict = $5
+     where id = $1`,
+    [
+      id,
+      category,
+      status,
+      patch.aiScore === undefined ? current.ai_score : patch.aiScore,
+      patch.aiVerdict === undefined ? current.ai_verdict : patch.aiVerdict,
+    ],
+  );
+  const saved = await getUploadMeta(id);
+  if (!saved) throw new Error("Upload not found.");
+  return saved;
+}
+
+export async function getAgentLog(category: PhotoCategory): Promise<string> {
+  const rows = await sql<{ agent_log: string }>("select agent_log from category_agent_logs where category = $1", [
+    category,
+  ]);
+  return rows[0]?.agent_log ?? "";
+}
+
+export async function saveAgentLog(category: PhotoCategory, agentLog: string): Promise<void> {
+  await sql(
+    `insert into category_agent_logs (category, agent_log, updated_at)
+     values ($1, $2, now())
+     on conflict (category) do update set agent_log = excluded.agent_log, updated_at = now()`,
+    [category, agentLog],
+  );
+}
+
+export function publicUpload(item: UploadMeta) {
+  return {
+    id: item.id,
+    guestName: item.guest_name,
+    message: item.message,
+    originalName: item.original_name,
+    mimeType: item.mime_type,
+    kind: item.kind,
+    byteSize: item.byte_size,
+    createdAt: item.created_at,
+    category: item.category,
+    tableLabel: item.table_label,
+    url: `/api/media/${item.id}`,
+  };
+}
+
+export function adminUpload(item: UploadMeta) {
+  return {
+    ...publicUpload(item),
+    status: item.status,
+    aiScore: item.ai_score === null || item.ai_score === undefined ? null : Number(item.ai_score),
+    aiVerdict: item.ai_verdict,
+    url: `/api/admin/media/${item.id}`,
+  };
 }
 
 export function publicSettings(settings: AlbumSettings) {

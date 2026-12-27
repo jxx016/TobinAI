@@ -1,6 +1,7 @@
 import { albumHasRoom } from "@/lib/album";
+import { isPhotoCategory } from "@/lib/categories";
 import { json } from "@/lib/http";
-import { MAX_GUEST_MESSAGE, MAX_GUEST_NAME, MAX_REQUEST_BYTES } from "@/lib/limits";
+import { MAX_GUEST_MESSAGE, MAX_GUEST_NAME, MAX_REQUEST_BYTES, MAX_TABLE_LABEL } from "@/lib/limits";
 import { allowUpload, clientKey } from "@/lib/rate-limit";
 import { createUploadSession } from "@/lib/upload-session";
 
@@ -12,7 +13,14 @@ export async function POST(request: Request) {
     return json({ error: "Too many uploads from this device. Please wait a few minutes." }, 429);
   }
 
-  let body: { guestName?: unknown; message?: unknown; originalName?: unknown; byteSize?: unknown };
+  let body: {
+    guestName?: unknown;
+    message?: unknown;
+    originalName?: unknown;
+    byteSize?: unknown;
+    category?: unknown;
+    tableLabel?: unknown;
+  };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -21,6 +29,11 @@ export async function POST(request: Request) {
 
   const guestName = String(body.guestName ?? "").trim().slice(0, MAX_GUEST_NAME);
   if (!guestName) return json({ error: "Please enter your name before sharing." }, 400);
+
+  const category = String(body.category ?? "").trim();
+  if (!isPhotoCategory(category)) return json({ error: "Please pick a photo category." }, 400);
+  const tableRaw = String(body.tableLabel ?? "").trim();
+  const tableLabel = tableRaw === "" ? null : tableRaw.slice(0, MAX_TABLE_LABEL);
 
   const byteSize = Number(body.byteSize);
   if (!Number.isFinite(byteSize) || byteSize <= 0) {
@@ -39,6 +52,8 @@ export async function POST(request: Request) {
     message: messageRaw === "" ? null : messageRaw.slice(0, MAX_GUEST_MESSAGE),
     originalName: String(body.originalName ?? "upload").slice(0, 180),
     expectedSize: byteSize,
+    category,
+    tableLabel,
   });
 
   return json({ uploadId });

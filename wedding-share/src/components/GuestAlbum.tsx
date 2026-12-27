@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PHOTO_CATEGORIES, type PhotoCategory } from "@/lib/categories";
 import { Monogram } from "./Monogram";
 
 type Settings = {
@@ -19,6 +20,8 @@ type UploadItem = {
   kind: "photo" | "video";
   byteSize: number;
   createdAt: string;
+  category: PhotoCategory | null;
+  tableLabel: string | null;
   url: string;
 };
 
@@ -38,6 +41,8 @@ async function uploadWithProgress(
   file: File,
   guestName: string,
   message: string,
+  category: string,
+  tableLabel: string,
   onProgress: (value: number) => void,
 ): Promise<void> {
   const start = await fetch("/api/upload/start", {
@@ -46,6 +51,8 @@ async function uploadWithProgress(
     body: JSON.stringify({
       guestName: guestName.trim(),
       message: message.trim(),
+      category,
+      tableLabel: tableLabel.trim(),
       originalName: file.name,
       byteSize: file.size,
     }),
@@ -78,6 +85,8 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const [settings, setSettings] = useState(initial);
   const [guestName, setGuestName] = useState("");
   const [guestMessage, setGuestMessage] = useState("");
+  const [category, setCategory] = useState("");
+  const [tableLabel, setTableLabel] = useState("");
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -85,6 +94,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const nameReady = guestName.trim().length > 0;
+  const categoryReady = PHOTO_CATEGORIES.some((item) => item.id === category);
 
   const loadGallery = useCallback(async () => {
     const response = await fetch("/api/gallery", { cache: "no-store" });
@@ -112,15 +122,21 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     [],
   );
 
-  function requireName(): boolean {
-    if (nameReady) return true;
-    setStatus({ kind: "err", text: "Please enter your name before sharing." });
-    return false;
+  function requireReady(): boolean {
+    if (!nameReady) {
+      setStatus({ kind: "err", text: "Please enter your name before sharing." });
+      return false;
+    }
+    if (!categoryReady) {
+      setStatus({ kind: "err", text: "Please pick a photo category." });
+      return false;
+    }
+    return true;
   }
 
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    if (!requireName()) {
+    if (!requireReady()) {
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
       return;
@@ -132,7 +148,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
-        await uploadWithProgress(file, guestName, guestMessage, (value) => {
+        await uploadWithProgress(file, guestName, guestMessage, category, tableLabel, (value) => {
           setProgress((index + value) / files.length);
         });
       }
@@ -188,13 +204,41 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           />
         </label>
 
+        <fieldset className="category-pick">
+          <legend>Photo category</legend>
+          {PHOTO_CATEGORIES.map((item) => (
+            <label key={item.id} className="category-option">
+              <input
+                type="radio"
+                name="category"
+                value={item.id}
+                checked={category === item.id}
+                onChange={() => setCategory(item.id)}
+                required
+              />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <label>
+          Table (optional)
+          <input
+            type="text"
+            maxLength={40}
+            value={tableLabel}
+            onChange={(event) => setTableLabel(event.target.value)}
+            placeholder="Table 8"
+          />
+        </label>
+
         <div className="actions">
           <button
             className="btn"
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireName()) return;
+              if (!requireReady()) return;
               libraryRef.current?.click();
             }}
           >
@@ -205,7 +249,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireName()) return;
+              if (!requireReady()) return;
               cameraRef.current?.click();
             }}
           >
@@ -230,7 +274,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           onChange={(event) => void handleFiles(event.target.files)}
         />
 
-        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name is required.</p>
+        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name and a category are required.</p>
 
         {busy || progress > 0 ? (
           <div className="progress" aria-label="Upload progress">

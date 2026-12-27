@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { MAX_CHUNK_BYTES } from "./limits";
 import { asBuffer } from "./media";
+import type { PhotoCategory } from "./categories";
 
 export type UploadSession = {
   id: string;
@@ -11,6 +12,8 @@ export type UploadSession = {
   expected_size: number;
   received_size: number;
   data: unknown;
+  category: PhotoCategory | null;
+  table_label: string | null;
 };
 
 export async function createUploadSession(input: {
@@ -18,13 +21,15 @@ export async function createUploadSession(input: {
   message: string | null;
   originalName: string;
   expectedSize: number;
+  category: PhotoCategory;
+  tableLabel: string | null;
 }): Promise<string> {
   await sql("delete from upload_sessions where created_at < now() - interval '2 hours'");
   const id = randomUUID();
   await sql(
-    `insert into upload_sessions (id, guest_name, message, original_name, expected_size)
-     values ($1, $2, $3, $4, $5)`,
-    [id, input.guestName, input.message, input.originalName, input.expectedSize],
+    `insert into upload_sessions (id, guest_name, message, original_name, expected_size, category, table_label)
+     values ($1, $2, $3, $4, $5, $6, $7)`,
+    [id, input.guestName, input.message, input.originalName, input.expectedSize, input.category, input.tableLabel],
   );
   return id;
 }
@@ -40,7 +45,7 @@ export async function appendUploadChunk(id: string, offset: number, chunk: Buffe
      where id = $1
        and received_size = $2
        and received_size + $4 <= expected_size
-     returning id, guest_name, message, original_name, expected_size, received_size, data`,
+     returning id, guest_name, message, original_name, expected_size, received_size, data, category, table_label`,
     [id, offset, chunk, chunk.length],
   );
   if (!rows[0]) throw new Error("Could not save that upload piece.");
@@ -52,9 +57,11 @@ export async function finishUploadSession(id: string): Promise<{
   message: string | null;
   originalName: string;
   bytes: Buffer;
+  category: PhotoCategory | null;
+  tableLabel: string | null;
 }> {
   const rows = await sql<UploadSession>(
-    `select id, guest_name, message, original_name, expected_size, received_size, data
+    `select id, guest_name, message, original_name, expected_size, received_size, data, category, table_label
      from upload_sessions where id = $1`,
     [id],
   );
@@ -69,5 +76,7 @@ export async function finishUploadSession(id: string): Promise<{
     message: session.message,
     originalName: session.original_name,
     bytes: asBuffer(session.data),
+    category: session.category,
+    tableLabel: session.table_label,
   };
 }

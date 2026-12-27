@@ -13,9 +13,13 @@ Open [http://localhost:3000](http://localhost:3000). The couple view is [http://
 
 Local data lives in `.pglite/`. Production hosting uses Postgres through `DATABASE_URL` and stores media bytes in the database, because local disk does not survive a restart.
 
+## Admin
+
+`/admin/login` uses `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Guests pick one of three photo categories. Hidden photos stay out of the public gallery.
+
 ## Netlify
 
-Set the site base directory to `wedding-share`. Add `DATABASE_URL` in Netlify environment variables with Builds and Functions scopes. Do not put the database URL in `netlify.toml`.
+Set the site base directory to `wedding-share`. Add `DATABASE_URL` in Netlify environment variables with Builds and Functions scopes. Also set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET` for Functions and Runtime. Do not put secrets in `netlify.toml`.
 
 Guest files are uploaded in 3 MB pieces so they fit Netlify Function request limits. Media is served in 2 MB ranges so photos and videos can play back.
 

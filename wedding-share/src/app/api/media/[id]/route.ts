@@ -12,12 +12,12 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   const { id } = await context.params;
   if (!UUID.test(id)) return new Response("Not found", { status: 404 });
 
-  const rows = await sql<{ mime_type: string; byte_size: number; data: unknown }>(
-    "select mime_type, byte_size, data from uploads where id = $1",
+  const rows = await sql<{ mime_type: string; byte_size: number; data: unknown; status: string }>(
+    "select mime_type, byte_size, data, status from uploads where id = $1",
     [id],
   );
   const row = rows[0];
-  if (!row) return new Response("Not found", { status: 404 });
+  if (!row || row.status === "hidden") return new Response("Not found", { status: 404 });
 
   const data = asBuffer(row.data);
   const requested = parseRange(request.headers.get("range"), data.length);
