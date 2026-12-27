@@ -166,7 +166,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
       .map((file) => ({
         file,
         url: URL.createObjectURL(file),
-        kind: file.type.startsWith("video/") ? ("video" as const) : ("photo" as const),
+        kind: file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name) ? ("video" as const) : ("photo" as const),
       }));
     setPendingFiles((current) => {
       for (const item of current) URL.revokeObjectURL(item.url);
@@ -358,8 +358,21 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
                   ) : (
                     // Local object URLs are the preview source before upload.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.url} alt={item.file.name} />
+                    <img
+                      src={item.url}
+                      alt={item.file.name}
+                      onError={(event) => {
+                        event.currentTarget.style.display = "none";
+                        const fallback = event.currentTarget.nextElementSibling;
+                        if (fallback instanceof HTMLElement) fallback.hidden = false;
+                      }}
+                    />
                   )}
+                  {item.kind === "photo" ? (
+                    <p className="preview-fallback" hidden>
+                      Photo selected
+                    </p>
+                  ) : null}
                   <figcaption>{item.file.name}</figcaption>
                 </figure>
               ))}

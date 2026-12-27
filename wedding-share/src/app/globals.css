@@ -29,6 +29,12 @@ body {
     radial-gradient(circle at top, #fff8ec 0%, var(--paper) 42%, #eadcc4 100%);
   font-family: var(--font-sans), "Segoe UI", sans-serif;
   line-height: 1.45;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Netlify injects this fixed iframe; keep it from covering form fields and buttons. */
+#nl-badge-frame {
+  display: none !important;
 }
 
 a {
@@ -654,7 +660,16 @@ textarea {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  background: #111;
+  background: #efe6d6;
+}
+
+.preview-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  padding: 16px;
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
 .preview-tile figcaption {
