@@ -29,7 +29,6 @@ body {
     radial-gradient(circle at top, #fff8ec 0%, var(--paper) 42%, #eadcc4 100%);
   font-family: var(--font-sans), "Segoe UI", sans-serif;
   line-height: 1.45;
-  padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Netlify injects this fixed iframe; keep it from covering form fields and buttons. */
@@ -670,6 +669,10 @@ textarea {
   padding: 16px;
   color: var(--muted);
   font-size: 0.88rem;
+}
+
+.preview-fallback[hidden] {
+  display: none;
 }
 
 .preview-tile figcaption {
