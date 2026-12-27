@@ -95,6 +95,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<Array<{ file: File; url: string; kind: "photo" | "video" }>>([]);
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const nameReady = guestName.trim().length > 0;
@@ -121,6 +122,12 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     return () => window.clearInterval(timer);
   }, [loadGallery]);
 
+  useEffect(() => {
+    return () => {
+      for (const item of pendingFiles) URL.revokeObjectURL(item.url);
+    };
+  }, [pendingFiles]);
+
   const remainingHint = useMemo(
     () => "Photos up to 15 MB, videos up to 80 MB. JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, or WebM.",
     [],
@@ -138,16 +145,41 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     return true;
   }
 
-  async function handleFiles(fileList: FileList | null) {
+  function clearPendingFiles() {
+    setPendingFiles((current) => {
+      for (const item of current) URL.revokeObjectURL(item.url);
+      return [];
+    });
+    if (libraryRef.current) libraryRef.current.value = "";
+    if (cameraRef.current) cameraRef.current.value = "";
+  }
+
+  function stageFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    setUploading(true);
     if (!requireReady(true)) {
-      setUploading(false);
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
       return;
     }
-    const files = Array.from(fileList).slice(0, MAX_BATCH);
+    const next = Array.from(fileList)
+      .slice(0, MAX_BATCH)
+      .map((file) => ({
+        file,
+        url: URL.createObjectURL(file),
+        kind: file.type.startsWith("video/") ? ("video" as const) : ("photo" as const),
+      }));
+    setPendingFiles((current) => {
+      for (const item of current) URL.revokeObjectURL(item.url);
+      return next;
+    });
+    setStatus(null);
+  }
+
+  async function confirmUpload() {
+    if (pendingFiles.length === 0) return;
+    if (!requireReady(true)) return;
+    const files = pendingFiles.map((item) => item.file);
+    setUploading(true);
     setBusy(true);
     setStatus(null);
     setProgress(0);
@@ -169,6 +201,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             ? "Thank you — your upload is in the album."
             : `Thank you — ${files.length} files are in the album.`,
       });
+      clearPendingFiles();
       await loadGallery();
     } catch (error) {
       setStatus({
@@ -178,8 +211,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     } finally {
       setBusy(false);
       setUploading(false);
-      if (libraryRef.current) libraryRef.current.value = "";
-      if (cameraRef.current) cameraRef.current.value = "";
     }
   }
 
@@ -303,9 +334,45 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
         </div>
 
         {isPrivate ? (
-          <button className="btn secondary" type="button" disabled={busy} onClick={() => void sendPrivateNote()}>
-            Send private note
-          </button>
+          <div className="private-note-box">
+            <button className="btn secondary" type="button" disabled={busy} onClick={() => void sendPrivateNote()}>
+              Send a private message
+            </button>
+            <p className="hint">
+              No photo needed. This sends only your message to John and Agnes, and it will not appear in the public
+              gallery.
+            </p>
+          </div>
+        ) : null}
+
+        {pendingFiles.length > 0 ? (
+          <div className="preview-panel">
+            <p className="preview-title">
+              {pendingFiles.length === 1 ? "Preview your photo or video" : `Preview ${pendingFiles.length} files`}
+            </p>
+            <div className="preview-grid">
+              {pendingFiles.map((item) => (
+                <figure className="preview-tile" key={item.url}>
+                  {item.kind === "video" ? (
+                    <video src={item.url} controls playsInline preload="metadata" />
+                  ) : (
+                    // Local object URLs are the preview source before upload.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.url} alt={item.file.name} />
+                  )}
+                  <figcaption>{item.file.name}</figcaption>
+                </figure>
+              ))}
+            </div>
+            <div className="actions">
+              <button className="btn" type="button" disabled={busy} onClick={() => void confirmUpload()}>
+                Confirm and upload
+              </button>
+              <button className="btn secondary" type="button" disabled={busy} onClick={() => clearPendingFiles()}>
+                Go back
+              </button>
+            </div>
+          </div>
         ) : null}
 
         <input
@@ -314,7 +381,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           accept="image/*,video/*"
           multiple
           hidden
-          onChange={(event) => void handleFiles(event.target.files)}
+          onChange={(event) => stageFiles(event.target.files)}
         />
         <input
           ref={cameraRef}
@@ -322,7 +389,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           accept="image/*,video/*"
           capture="environment"
           hidden
-          onChange={(event) => void handleFiles(event.target.files)}
+          onChange={(event) => stageFiles(event.target.files)}
         />
 
         <p className="hint">

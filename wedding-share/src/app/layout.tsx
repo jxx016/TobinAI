@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Great_Vibes, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 
@@ -23,6 +23,12 @@ const sans = Source_Sans_3({
 export const metadata: Metadata = {
   title: "Wedding Album",
   description: "Share photos and videos with the couple.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

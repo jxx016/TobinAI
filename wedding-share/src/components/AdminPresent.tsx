@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PHOTO_CATEGORIES, categoryLabel, type PhotoCategory } from "@/lib/categories";
+import { PHOTO_CATEGORIES, type PhotoCategory } from "@/lib/categories";
 
 type PresentItem = {
   id: string;
@@ -114,7 +114,7 @@ export function AdminPresent() {
   return (
     <main className="present-shell">
       <p className="present-kicker">John & Agnes</p>
-      <h1>{categoryLabel(category)}</h1>
+      <h1>Photo contest</h1>
       {error ? <p className="present-error">{error}</p> : null}
 
       {phase === "idle" ? (
@@ -123,7 +123,7 @@ export function AdminPresent() {
           <button className="btn" type="button" onClick={() => setPhase("scanning")}>
             Start Judging
           </button>
-          <p className="present-hint">Arrow keys switch category. Space starts judging.</p>
+          <p className="present-hint">Public contest photos appear here. Space starts judging.</p>
         </div>
       ) : null}
 
@@ -138,7 +138,7 @@ export function AdminPresent() {
               <img src={scanItem.url} alt="" />
             )
           ) : (
-            <p>No submissions in this category yet.</p>
+            <p>No public contest submissions yet.</p>
           )}
         </div>
       ) : null}
