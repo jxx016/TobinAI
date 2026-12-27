@@ -198,6 +198,8 @@ textarea {
   display: inline-flex;
   justify-content: center;
   align-items: center;
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .btn.secondary {
@@ -619,11 +621,6 @@ textarea {
   .present-finalists {
     grid-template-columns: 1fr;
   }
-}
-
-.private-note-box {
-  display: grid;
-  gap: 8px;
 }
 
 .preview-panel {

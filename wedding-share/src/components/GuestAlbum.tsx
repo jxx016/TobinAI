@@ -99,7 +99,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const nameReady = guestName.trim().length > 0;
-  const messageReady = guestMessage.trim().length > 0;
 
   const loadGallery = useCallback(async () => {
     const response = await fetch("/api/gallery", { cache: "no-store" });
@@ -133,13 +132,9 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     [],
   );
 
-  function requireReady(needsMedia: boolean): boolean {
+  function requireReady(): boolean {
     if (!nameReady) {
       setStatus({ kind: "err", text: "Please enter your name before sharing." });
-      return false;
-    }
-    if (isPrivate && !needsMedia && !messageReady) {
-      setStatus({ kind: "err", text: "Please add a message or a photo." });
       return false;
     }
     return true;
@@ -156,7 +151,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
 
   function stageFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
-    if (!requireReady(true)) {
+    if (!requireReady()) {
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
       return;
@@ -177,7 +172,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
 
   async function confirmUpload() {
     if (pendingFiles.length === 0) return;
-    if (!requireReady(true)) return;
+    if (!requireReady()) return;
     const files = pendingFiles.map((item) => item.file);
     setUploading(true);
     setBusy(true);
@@ -211,33 +206,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     } finally {
       setBusy(false);
       setUploading(false);
-    }
-  }
-
-  async function sendPrivateNote() {
-    if (!requireReady(false)) return;
-    setBusy(true);
-    setStatus(null);
-    try {
-      const response = await fetch("/api/upload/note", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          guestName: guestName.trim(),
-          message: guestMessage.trim(),
-          tableLabel: tableLabel.trim(),
-          isPrivate: true,
-        }),
-      });
-      if (!response.ok) throw new Error(await readError(response));
-      setStatus({ kind: "ok", text: "Thank you — your private note is with John & Agnes." });
-    } catch (error) {
-      setStatus({
-        kind: "err",
-        text: error instanceof Error ? error.message : "Could not send that note.",
-      });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -314,7 +282,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireReady(true)) return;
+              if (!requireReady()) return;
               libraryRef.current?.click();
             }}
           >
@@ -325,25 +293,13 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (!requireReady(true)) return;
+              if (!requireReady()) return;
               cameraRef.current?.click();
             }}
           >
             Take photo or video
           </button>
         </div>
-
-        {isPrivate ? (
-          <div className="private-note-box">
-            <button className="btn secondary" type="button" disabled={busy} onClick={() => void sendPrivateNote()}>
-              Send a private message
-            </button>
-            <p className="hint">
-              No photo needed. This sends only your message to John and Agnes, and it will not appear in the public
-              gallery.
-            </p>
-          </div>
-        ) : null}
 
         {pendingFiles.length > 0 ? (
           <div className="preview-panel">
@@ -379,7 +335,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
             </div>
             <div className="actions">
               <button className="btn" type="button" disabled={busy} onClick={() => void confirmUpload()}>
-                Confirm and upload
+                {isPrivate ? "Confirm send private photo and message to couple" : "Confirm send"}
               </button>
               <button className="btn secondary" type="button" disabled={busy} onClick={() => clearPendingFiles()}>
                 Go back
