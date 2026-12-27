@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PHOTO_CATEGORIES, type PhotoCategory } from "@/lib/categories";
+import { type PhotoCategory } from "@/lib/categories";
 import { Monogram } from "./Monogram";
 
 type Settings = {
@@ -41,7 +41,6 @@ async function uploadWithProgress(
   file: File,
   guestName: string,
   message: string,
-  category: string,
   tableLabel: string,
   onProgress: (value: number) => void,
 ): Promise<void> {
@@ -51,7 +50,6 @@ async function uploadWithProgress(
     body: JSON.stringify({
       guestName: guestName.trim(),
       message: message.trim(),
-      category,
       tableLabel: tableLabel.trim(),
       originalName: file.name,
       byteSize: file.size,
@@ -85,7 +83,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const [settings, setSettings] = useState(initial);
   const [guestName, setGuestName] = useState("");
   const [guestMessage, setGuestMessage] = useState("");
-  const [category, setCategory] = useState("");
   const [tableLabel, setTableLabel] = useState("");
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -94,7 +91,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const libraryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const nameReady = guestName.trim().length > 0;
-  const categoryReady = PHOTO_CATEGORIES.some((item) => item.id === category);
 
   const loadGallery = useCallback(async () => {
     const response = await fetch("/api/gallery", { cache: "no-store" });
@@ -127,10 +123,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
       setStatus({ kind: "err", text: "Please enter your name before sharing." });
       return false;
     }
-    if (!categoryReady) {
-      setStatus({ kind: "err", text: "Please pick a photo category." });
-      return false;
-    }
     return true;
   }
 
@@ -148,7 +140,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
-        await uploadWithProgress(file, guestName, guestMessage, category, tableLabel, (value) => {
+        await uploadWithProgress(file, guestName, guestMessage, tableLabel, (value) => {
           setProgress((index + value) / files.length);
         });
       }
@@ -204,23 +196,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           />
         </label>
 
-        <fieldset className="category-pick">
-          <legend>Photo category</legend>
-          {PHOTO_CATEGORIES.map((item) => (
-            <label key={item.id} className="category-option">
-              <input
-                type="radio"
-                name="category"
-                value={item.id}
-                checked={category === item.id}
-                onChange={() => setCategory(item.id)}
-                required
-              />
-              <span>{item.label}</span>
-            </label>
-          ))}
-        </fieldset>
-
         <label>
           Table (optional)
           <input
@@ -274,7 +249,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           onChange={(event) => void handleFiles(event.target.files)}
         />
 
-        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name and a category are required.</p>
+        <p className="hint">{remainingHint} Up to {MAX_BATCH} files at a time. Your name is required.</p>
 
         {busy || progress > 0 ? (
           <div className="progress" aria-label="Upload progress">

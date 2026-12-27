@@ -116,7 +116,7 @@ export async function insertUpload(input: {
   mime: string;
   kind: "photo" | "video";
   bytes: Buffer;
-  category: PhotoCategory;
+  category: PhotoCategory | null;
   tableLabel: string | null;
 }): Promise<UploadMeta> {
   const id = randomUUID();

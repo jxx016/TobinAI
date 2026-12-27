@@ -1,5 +1,4 @@
 import { albumHasRoom, insertUpload } from "@/lib/album";
-import { isPhotoCategory } from "@/lib/categories";
 import { json } from "@/lib/http";
 import { detectMedia, maxBytesFor } from "@/lib/media";
 import { finishUploadSession } from "@/lib/upload-session";
@@ -39,10 +38,6 @@ export async function POST(request: Request) {
   const roomError = await albumHasRoom(finished.bytes.length);
   if (roomError) return json({ error: roomError }, 409);
 
-  if (!finished.category || !isPhotoCategory(finished.category)) {
-    return json({ error: "Please pick a photo category." }, 400);
-  }
-
   const saved = await insertUpload({
     guestName: finished.guestName,
     message: finished.message,
@@ -50,7 +45,7 @@ export async function POST(request: Request) {
     mime: detected.mime,
     kind: detected.kind,
     bytes: finished.bytes,
-    category: finished.category,
+    category: null,
     tableLabel: finished.tableLabel,
   });
 

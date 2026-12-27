@@ -21,7 +21,7 @@ export async function createUploadSession(input: {
   message: string | null;
   originalName: string;
   expectedSize: number;
-  category: PhotoCategory;
+  category: PhotoCategory | null;
   tableLabel: string | null;
 }): Promise<string> {
   await sql("delete from upload_sessions where created_at < now() - interval '2 hours'");

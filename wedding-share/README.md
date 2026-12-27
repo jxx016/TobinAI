@@ -15,7 +15,7 @@ Local data lives in `.pglite/`. Production hosting uses Postgres through `DATABA
 
 ## Admin
 
-`/admin/login` uses `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Guests pick one of three photo categories. Hidden photos stay out of the public gallery.
+`/admin/login` uses `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Guests upload with a name; John can tag categories in admin. Hidden photos stay out of the public gallery.
 
 ## Netlify
 

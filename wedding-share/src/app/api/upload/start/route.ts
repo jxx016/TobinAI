@@ -1,5 +1,4 @@
 import { albumHasRoom } from "@/lib/album";
-import { isPhotoCategory } from "@/lib/categories";
 import { json } from "@/lib/http";
 import { MAX_GUEST_MESSAGE, MAX_GUEST_NAME, MAX_REQUEST_BYTES, MAX_TABLE_LABEL } from "@/lib/limits";
 import { allowUpload, clientKey } from "@/lib/rate-limit";
@@ -18,7 +17,6 @@ export async function POST(request: Request) {
     message?: unknown;
     originalName?: unknown;
     byteSize?: unknown;
-    category?: unknown;
     tableLabel?: unknown;
   };
   try {
@@ -30,8 +28,6 @@ export async function POST(request: Request) {
   const guestName = String(body.guestName ?? "").trim().slice(0, MAX_GUEST_NAME);
   if (!guestName) return json({ error: "Please enter your name before sharing." }, 400);
 
-  const category = String(body.category ?? "").trim();
-  if (!isPhotoCategory(category)) return json({ error: "Please pick a photo category." }, 400);
   const tableRaw = String(body.tableLabel ?? "").trim();
   const tableLabel = tableRaw === "" ? null : tableRaw.slice(0, MAX_TABLE_LABEL);
 
@@ -52,7 +48,7 @@ export async function POST(request: Request) {
     message: messageRaw === "" ? null : messageRaw.slice(0, MAX_GUEST_MESSAGE),
     originalName: String(body.originalName ?? "upload").slice(0, 180),
     expectedSize: byteSize,
-    category,
+    category: null,
     tableLabel,
   });
 
