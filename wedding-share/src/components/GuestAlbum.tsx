@@ -92,6 +92,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   const [isPrivate, setIsPrivate] = useState(false);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -139,7 +140,9 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
 
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return;
+    setUploading(true);
     if (!requireReady(true)) {
+      setUploading(false);
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
       return;
@@ -174,6 +177,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
       });
     } finally {
       setBusy(false);
+      setUploading(false);
       if (libraryRef.current) libraryRef.current.value = "";
       if (cameraRef.current) cameraRef.current.value = "";
     }
@@ -364,6 +368,15 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
       <nav className="nav-row">
         <Link href="/card">Table card & QR</Link>
       </nav>
+
+      {uploading ? (
+        <div className="upload-overlay" role="status" aria-live="polite" aria-label="Uploading">
+          <div className="upload-overlay-card">
+            <span className="upload-spinner" aria-hidden="true" />
+            <p>Uploading</p>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }
