@@ -28,7 +28,7 @@ type UploadItem = {
 const MAX_BATCH = 8;
 const CHUNK_BYTES = 3 * 1024 * 1024;
 const HERO_SUBTITLE =
-  "Share a moment from John & Agnes’ wedding! Upload your favorite candid photo from tonight along with a heartfelt message for us. All public submissions are automatically entered into our photo contest—our favorite authentic moment & message wins a pair of AirPods 4!";
+  "Share a photo from tonight. Public uploads enter our photo contest, and the favorite moment wins a pair of AirPods 4.";
 const MESSAGE_PLACEHOLDER = "Write a heartfelt note, a favorite memory with us, or your best wish...";
 
 async function readError(response: Response): Promise<string> {
@@ -128,14 +128,6 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   function requireReady(needsMedia: boolean): boolean {
     if (!nameReady) {
       setStatus({ kind: "err", text: "Please enter your name before sharing." });
-      return false;
-    }
-    if (!isPrivate && !messageReady) {
-      setStatus({ kind: "err", text: "Please add a heartfelt message for contest entries." });
-      return false;
-    }
-    if (!isPrivate && needsMedia && !messageReady) {
-      setStatus({ kind: "err", text: "Please add a heartfelt message for contest entries." });
       return false;
     }
     if (isPrivate && !needsMedia && !messageReady) {
@@ -238,7 +230,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
         </label>
 
         <label>
-          Message to the bride and groom
+          Message to the bride and groom (optional)
           <textarea
             maxLength={280}
             rows={3}
@@ -330,8 +322,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
         />
 
         <p className="hint">
-          {remainingHint} Up to {MAX_BATCH} files at a time. Your name and a heartfelt message are required for contest
-          entries.
+          {remainingHint} Up to {MAX_BATCH} files at a time. Your name is required. The message is optional.
         </p>
 
         {busy || progress > 0 ? (

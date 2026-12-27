@@ -9,9 +9,6 @@ export function guestShareError(input: {
   hasMedia: boolean;
 }): string | null {
   if (!input.guestName) return "Please enter your name before sharing.";
-  if (!input.isPrivate && !input.message) {
-    return "Please add a heartfelt message for contest entries.";
-  }
   if (!input.isPrivate && !input.hasMedia) {
     return "Please share a photo or video for contest entries.";
   }
