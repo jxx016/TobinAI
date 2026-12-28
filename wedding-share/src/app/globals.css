@@ -120,13 +120,13 @@ textarea {
 
 .monogram {
   display: block;
-  width: min(280px, 78%);
+  width: min(148px, 42%);
   height: auto;
   margin: 10px auto 0;
 }
 
 .table-card .monogram {
-  width: min(240px, 82%);
+  width: min(112px, 36%);
   margin-top: 14px;
 }
 
@@ -450,7 +450,7 @@ textarea {
 }
 
 .table-card .monogram {
-  width: min(200px, 68%);
+  width: min(112px, 36%);
 }
 
 .card-url {
@@ -868,6 +868,10 @@ textarea {
   .gallery-head h2 {
     font-size: 1.5rem;
   }
+
+  .monogram {
+    width: min(128px, 36%);
+  }
 }
 
 @media (max-width: 380px) {
@@ -877,7 +881,7 @@ textarea {
   }
 
   .monogram {
-    width: min(240px, 86%);
+    width: min(124px, 38%);
   }
 }
 
