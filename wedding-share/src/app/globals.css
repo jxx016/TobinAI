@@ -23,9 +23,11 @@
 html,
 body {
   min-height: 100%;
+  min-height: 100dvh;
 }
 
 body {
+  position: relative;
   color: var(--ink);
   background:
     radial-gradient(circle at top, #fbf6ee 0%, var(--paper) 46%, #eadcc4 100%);
@@ -34,7 +36,7 @@ body {
 }
 
 .floral-corners {
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
@@ -45,8 +47,8 @@ body {
 .table-card .leaf,
 .present-shell .leaf {
   position: absolute;
-  width: min(168px, 34vw);
-  opacity: 0.92;
+  width: min(148px, 28vw);
+  opacity: 0.62;
   pointer-events: none;
 }
 
@@ -58,18 +60,12 @@ body {
   height: auto;
 }
 
-.floral-corners .leaf.tl,
-.table-card .leaf.tl,
-.present-shell .leaf.tl { top: 0; left: 0; transform: scale(-1); }
 .floral-corners .leaf.tr,
 .table-card .leaf.tr,
 .present-shell .leaf.tr { top: 0; right: 0; }
 .floral-corners .leaf.bl,
 .table-card .leaf.bl,
-.present-shell .leaf.bl { bottom: 0; left: 0; transform: scaleY(-1); }
-.floral-corners .leaf.br,
-.table-card .leaf.br,
-.present-shell .leaf.br { bottom: 0; right: 0; transform: scaleX(-1); }
+.present-shell .leaf.bl { bottom: 0; left: 0; }
 
 .shell,
 .admin-shell,
@@ -449,8 +445,8 @@ textarea {
 }
 
 .table-card .leaf {
-  width: 96px;
-  opacity: 0.95;
+  width: 88px;
+  opacity: 0.7;
 }
 
 .table-card .monogram {
@@ -611,8 +607,8 @@ textarea {
 }
 
 .present-shell .leaf {
-  width: min(140px, 18vw);
-  opacity: 0.42;
+  width: min(132px, 16vw);
+  opacity: 0.34;
   z-index: 0;
 }
 
@@ -773,7 +769,7 @@ textarea {
   .shell,
   .admin-shell {
     width: min(720px, calc(100% - 20px));
-    padding: 18px 0 40px;
+    padding: 18px 0 96px;
   }
 
   .card {
@@ -836,7 +832,7 @@ textarea {
   }
 
   .table-card .leaf {
-    width: 78px;
+    width: 72px;
   }
 
   .qr-frame {
@@ -856,9 +852,8 @@ textarea {
     padding: 78px 22px 36px;
   }
 
-  .present-shell .leaf.tl,
-  .present-shell .leaf.tr {
-    width: 84px;
+  .present-shell .leaf {
+    width: 78px;
   }
 
   .present-idle,
@@ -888,8 +883,8 @@ textarea {
 
 @media (max-width: 640px) {
   .floral-corners .leaf {
-    width: min(112px, 30vw);
-    opacity: 0.8;
+    width: min(96px, 26vw);
+    opacity: 0.55;
   }
 }
 
