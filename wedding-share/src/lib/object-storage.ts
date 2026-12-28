@@ -11,13 +11,24 @@ import { PRESIGN_DOWNLOAD_SECONDS, PRESIGN_UPLOAD_SECONDS } from "./limits";
 
 const globalStore = globalThis as unknown as { weddingS3?: S3Client; weddingCorsReady?: Promise<void> };
 
+function storageAccessKey(): string {
+  return process.env.NEON_STORAGE_ACCESS_KEY_ID?.trim() || process.env.AWS_ACCESS_KEY_ID?.trim() || "";
+}
+
+function storageSecretKey(): string {
+  return process.env.NEON_STORAGE_SECRET_ACCESS_KEY?.trim() || process.env.AWS_SECRET_ACCESS_KEY?.trim() || "";
+}
+
+function storageEndpoint(): string {
+  return process.env.NEON_STORAGE_ENDPOINT?.trim() || process.env.AWS_ENDPOINT_URL_S3?.trim() || "";
+}
+
+function storageRegion(): string {
+  return process.env.NEON_STORAGE_REGION?.trim() || process.env.AWS_REGION?.trim() || "ap-southeast-1";
+}
+
 export function storageConfigured(): boolean {
-  return Boolean(
-    process.env.AWS_ACCESS_KEY_ID?.trim() &&
-      process.env.AWS_SECRET_ACCESS_KEY?.trim() &&
-      process.env.AWS_ENDPOINT_URL_S3?.trim() &&
-      mediaBucket(),
-  );
+  return Boolean(storageAccessKey() && storageSecretKey() && storageEndpoint() && mediaBucket());
 }
 
 export function mediaBucket(): string {
@@ -27,11 +38,11 @@ export function mediaBucket(): string {
 function s3(): S3Client {
   if (!globalStore.weddingS3) {
     globalStore.weddingS3 = new S3Client({
-      region: process.env.AWS_REGION?.trim() || "ap-southeast-1",
-      endpoint: process.env.AWS_ENDPOINT_URL_S3,
+      region: storageRegion(),
+      endpoint: storageEndpoint(),
       credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? "",
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
+        accessKeyId: storageAccessKey(),
+        secretAccessKey: storageSecretKey(),
       },
       forcePathStyle: true,
     });
