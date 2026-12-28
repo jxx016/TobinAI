@@ -20,6 +20,7 @@ type AdminItem = {
   aiVerdict: string | null;
   isPrivate: boolean;
   url: string | null;
+  thumbUrl?: string | null;
 };
 
 const STATUSES: Array<"all" | UploadStatus> = ["all", "pending", "shortlisted", "hidden"];
@@ -228,7 +229,7 @@ export function AdminDashboard() {
                 <video src={item.url} muted playsInline preload="metadata" />
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.url} alt={item.originalName} />
+                <img src={item.thumbUrl || item.url} alt={item.originalName} />
               )}
             </button>
             <div className="admin-tile-body">

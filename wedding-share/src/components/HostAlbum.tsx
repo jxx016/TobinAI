@@ -160,7 +160,7 @@ export function HostAlbum({ token }: { token: string }) {
                 {item.message ? <p className="guest-message">{item.message}</p> : null}
                 <div className="host-actions">
                   {item.downloadUrl ? (
-                    <a className="btn secondary" href={item.downloadUrl}>
+                    <a className="btn secondary" href={`${item.downloadUrl}?download=1`}>
                       Download
                     </a>
                   ) : null}

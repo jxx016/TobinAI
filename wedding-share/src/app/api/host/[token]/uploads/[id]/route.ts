@@ -1,5 +1,4 @@
-import { requireHost } from "@/lib/album";
-import { sql } from "@/lib/db";
+import { deleteUpload, requireHost } from "@/lib/album";
 import { json } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -16,7 +15,7 @@ export async function DELETE(
   if (!settings) return json({ error: "Host link is invalid." }, 404);
   if (!UUID.test(id)) return json({ error: "Upload not found." }, 404);
 
-  const deleted = await sql<{ id: string }>("delete from uploads where id = $1 returning id", [id]);
-  if (!deleted[0]) return json({ error: "Upload not found." }, 404);
+  const deleted = await deleteUpload(id);
+  if (!deleted) return json({ error: "Upload not found." }, 404);
   return json({ ok: true });
 }

@@ -117,21 +117,26 @@ export async function albumHasRoom(extraBytes: number): Promise<string | null> {
 }
 
 export async function insertUpload(input: {
+  id?: string;
   guestName: string;
   message: string | null;
   originalName: string;
   mime: string;
   kind: "photo" | "video" | "note";
-  bytes: Buffer;
+  bytes?: Buffer | null;
+  byteSize: number;
+  storageKey?: string | null;
+  thumbKey?: string | null;
   category: PhotoCategory | null;
   tableLabel: string | null;
   isPrivate?: boolean;
 }): Promise<UploadMeta> {
-  const id = randomUUID();
+  const id = input.id ?? randomUUID();
   await sql(
     `insert into uploads (
-       id, guest_name, message, original_name, mime_type, kind, byte_size, data, category, status, table_label, is_private
-     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'pending', $10, $11)`,
+       id, guest_name, message, original_name, mime_type, kind, byte_size, data, storage_key, thumb_key,
+       category, status, table_label, is_private
+     ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'pending', $12, $13)`,
     [
       id,
       input.guestName,
@@ -139,8 +144,10 @@ export async function insertUpload(input: {
       input.originalName,
       input.mime,
       input.kind,
-      input.bytes.length,
-      input.bytes,
+      input.byteSize,
+      input.storageKey ? null : (input.bytes ?? null),
+      input.storageKey ?? null,
+      input.thumbKey ?? null,
       input.category,
       input.tableLabel,
       input.isPrivate === true,
@@ -149,6 +156,18 @@ export async function insertUpload(input: {
   const saved = await getUploadMeta(id);
   if (!saved) throw new Error("Could not save that upload.");
   return saved;
+}
+
+export async function deleteUpload(id: string): Promise<boolean> {
+  const rows = await sql<{ id: string; storage_key: string | null; thumb_key: string | null }>(
+    "delete from uploads where id = $1 returning id, storage_key, thumb_key",
+    [id],
+  );
+  const row = rows[0];
+  if (!row) return false;
+  const { deleteStoredMedia } = await import("./media-store");
+  await deleteStoredMedia(row);
+  return true;
 }
 
 export async function countFinalists(category: PhotoCategory, exceptId?: string): Promise<number> {
@@ -233,17 +252,20 @@ export function publicUpload(item: UploadMeta) {
     category: item.category,
     tableLabel: item.table_label,
     url: item.kind === "note" ? null : `/api/media/${item.id}`,
+    thumbUrl: item.kind === "photo" ? `/api/media/${item.id}?thumb=1` : item.kind === "note" ? null : `/api/media/${item.id}`,
   };
 }
 
 export function adminUpload(item: UploadMeta) {
+  const url = item.kind === "note" ? null : `/api/admin/media/${item.id}`;
   return {
     ...publicUpload(item),
     status: item.status,
     aiScore: item.ai_score === null || item.ai_score === undefined ? null : Number(item.ai_score),
     aiVerdict: item.ai_verdict,
     isPrivate: item.is_private === true,
-    url: item.kind === "note" ? null : `/api/admin/media/${item.id}`,
+    url,
+    thumbUrl: item.kind === "photo" && url ? `${url}?thumb=1` : url,
   };
 }
 

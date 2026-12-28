@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type PhotoCategory } from "@/lib/categories";
+import { compressPhotoFile } from "@/lib/compress-photo";
+import { GALLERY_POLL_MS, MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
 import { Monogram } from "./Monogram";
 
 type Settings = {
@@ -23,6 +25,7 @@ type UploadItem = {
   category: PhotoCategory | null;
   tableLabel: string | null;
   url: string | null;
+  thumbUrl?: string | null;
 };
 
 const MAX_BATCH = 8;
@@ -58,22 +61,37 @@ async function uploadWithProgress(
       isPrivate,
       originalName: file.name,
       byteSize: file.size,
+      mimeType: file.type || "application/octet-stream",
     }),
   });
   if (!start.ok) throw new Error(await readError(start));
-  const { uploadId } = (await start.json()) as { uploadId: string };
+  const started = (await start.json()) as {
+    uploadId: string;
+    direct?: { url: string; method: "PUT"; headers: Record<string, string> };
+  };
+  const uploadId = started.uploadId;
 
-  let offset = 0;
-  while (offset < file.size) {
-    const chunk = file.slice(offset, offset + CHUNK_BYTES);
-    const response = await fetch(`/api/upload/chunk?id=${encodeURIComponent(uploadId)}&offset=${offset}`, {
-      method: "POST",
-      headers: { "content-type": "application/octet-stream" },
-      body: chunk,
+  if (started.direct) {
+    const put = await fetch(started.direct.url, {
+      method: started.direct.method,
+      headers: started.direct.headers,
+      body: file,
     });
-    if (!response.ok) throw new Error(await readError(response));
-    offset += chunk.size;
-    onProgress(Math.min(1, offset / file.size));
+    if (!put.ok) throw new Error("Upload failed. Please try again.");
+    onProgress(1);
+  } else {
+    let offset = 0;
+    while (offset < file.size) {
+      const chunk = file.slice(offset, offset + CHUNK_BYTES);
+      const response = await fetch(`/api/upload/chunk?id=${encodeURIComponent(uploadId)}&offset=${offset}`, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream" },
+        body: chunk,
+      });
+      if (!response.ok) throw new Error(await readError(response));
+      offset += chunk.size;
+      onProgress(Math.min(1, offset / file.size));
+    }
   }
 
   const finish = await fetch("/api/upload/finish", {
@@ -108,8 +126,9 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   }, []);
 
   useEffect(() => {
-    void loadGallery();
-    const timer = window.setInterval(() => {
+    let timer = 0;
+    const refresh = () => {
+      if (document.hidden) return;
       void loadGallery();
       void fetch("/api/settings", { cache: "no-store" })
         .then((response) => (response.ok ? response.json() : null))
@@ -117,8 +136,27 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           if (data) setSettings(data);
         })
         .catch(() => undefined);
-    }, 4000);
-    return () => window.clearInterval(timer);
+    };
+    const startPolling = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      timer = window.setInterval(refresh, GALLERY_POLL_MS);
+    };
+    void loadGallery();
+    startPolling();
+    const onVisibility = () => {
+      if (document.hidden) {
+        window.clearInterval(timer);
+        return;
+      }
+      refresh();
+      startPolling();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [loadGallery]);
 
   useEffect(() => {
@@ -128,7 +166,8 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   }, [pendingFiles]);
 
   const remainingHint = useMemo(
-    () => "Photos up to 15 MB, videos up to 80 MB. JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, or WebM.",
+    () =>
+      `Photos up to ${Math.round(MAX_PHOTO_BYTES / (1024 * 1024))} MB, videos up to ${Math.round(MAX_VIDEO_BYTES / (1024 * 1024))} MB. JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, or WebM.`,
     [],
   );
 
@@ -173,7 +212,7 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
   async function confirmUpload() {
     if (pendingFiles.length === 0) return;
     if (!requireReady()) return;
-    const files = pendingFiles.map((item) => item.file);
+    const files = await Promise.all(pendingFiles.map((item) => compressPhotoFile(item.file)));
     setUploading(true);
     setBusy(true);
     setStatus(null);
@@ -386,11 +425,14 @@ export function GuestAlbum({ initial }: { initial: Settings }) {
           {uploads.map((item) => (
             <figure className="tile" key={item.id}>
               {item.kind === "video" && item.url ? (
-                <video src={item.url} controls playsInline preload="metadata" />
+                <video src={item.url} controls playsInline preload="none" />
               ) : item.url ? (
                 // User uploads are served by our API; next/image is a poor fit for HEIC and blobs.
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.url} alt={item.guestName ? `Shared by ${item.guestName}` : "Wedding photo"} />
+                <img
+                  src={item.thumbUrl || item.url}
+                  alt={item.guestName ? `Shared by ${item.guestName}` : "Wedding photo"}
+                />
               ) : null}
               <figcaption>
                 <strong>{item.guestName || "A guest"}</strong>

@@ -1,8 +1,8 @@
-import { albumHasRoom, insertUpload } from "@/lib/album";
 import { guestShareError } from "@/lib/guest-share";
 import { json } from "@/lib/http";
-import { detectMedia, maxBytesFor } from "@/lib/media";
-import { finishUploadSession } from "@/lib/upload-session";
+import { deleteObject } from "@/lib/object-storage";
+import { persistGuestMedia, uploadJson } from "@/lib/save-upload";
+import { deleteUploadSession, readUploadSession } from "@/lib/upload-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ export async function POST(request: Request) {
 
   let finished;
   try {
-    finished = await finishUploadSession(uploadId);
+    finished = await readUploadSession(uploadId);
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Could not finish that upload." }, 400);
   }
@@ -35,44 +35,24 @@ export async function POST(request: Request) {
   });
   if (shareError) return json({ error: shareError }, 400);
 
-  const detected = detectMedia(finished.bytes);
-  if (!detected) {
-    return json({ error: "Please share a photo or video (JPEG, PNG, WebP, GIF, HEIC, MP4, MOV, or WebM)." }, 415);
+  try {
+    const saved = await persistGuestMedia({
+      guestName: finished.guestName,
+      message: finished.message,
+      originalName: finished.originalName,
+      bytes: finished.bytes,
+      storageKey: finished.storageKey,
+      expectedSize: finished.expectedSize,
+      category: null,
+      tableLabel: finished.tableLabel,
+      isPrivate: finished.isPrivate,
+    });
+    await deleteUploadSession(uploadId);
+    if (finished.storageKey) await deleteObject(finished.storageKey);
+    return json(uploadJson(saved));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not finish that upload.";
+    const status = message.includes("too large") || message.includes("over the") ? 413 : message.includes("full") || message.includes("storage limit") ? 409 : 400;
+    return json({ error: message }, status);
   }
-  if (finished.bytes.length > maxBytesFor(detected.kind)) {
-    const cap = detected.kind === "photo" ? "15 MB" : "80 MB";
-    return json({ error: `That ${detected.kind} is over the ${cap} limit.` }, 413);
-  }
-
-  const roomError = await albumHasRoom(finished.bytes.length);
-  if (roomError) return json({ error: roomError }, 409);
-
-  const saved = await insertUpload({
-    guestName: finished.guestName,
-    message: finished.message,
-    originalName: finished.originalName || `upload.${detected.ext}`,
-    mime: detected.mime,
-    kind: detected.kind,
-    bytes: finished.bytes,
-    category: null,
-    tableLabel: finished.tableLabel,
-    isPrivate: finished.isPrivate,
-  });
-
-  return json({
-    upload: {
-      id: saved.id,
-      guestName: saved.guest_name,
-      message: saved.message,
-      originalName: saved.original_name,
-      mimeType: saved.mime_type,
-      kind: saved.kind,
-      byteSize: saved.byte_size,
-      createdAt: saved.created_at,
-      category: saved.category,
-      tableLabel: saved.table_label,
-      isPrivate: saved.is_private === true,
-      url: saved.is_private || saved.kind === "note" ? null : `/api/media/${saved.id}`,
-    },
-  });
 }

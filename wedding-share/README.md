@@ -25,10 +25,10 @@ Guest files are uploaded in 3 MB pieces so they fit Netlify Function request lim
 
 ## Limits
 
-- Photos: JPEG, PNG, WebP, GIF, HEIC up to 15 MB
-- Videos: MP4, MOV, WebM up to 80 MB
+- Photos: JPEG, PNG, WebP, GIF, HEIC up to 25 MB
+- Videos: MP4, MOV, WebM up to 100 MB
 - Guest name is required
 - Guest message is optional for public and private shares
 - Private shares need a name and either a message or a photo
 - Up to 8 files in a guest batch
-- Album cap: 300 files or 2 GB
+- Album cap: 500 files or 4.5 GB

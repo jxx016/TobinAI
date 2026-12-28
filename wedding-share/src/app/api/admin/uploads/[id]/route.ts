@@ -1,7 +1,6 @@
-import { adminUpload, updateUploadAdmin } from "@/lib/album";
+import { adminUpload, deleteUpload, updateUploadAdmin } from "@/lib/album";
 import { rejectUnlessAdmin } from "@/lib/admin-guard";
 import { isPhotoCategory, isUploadStatus } from "@/lib/categories";
-import { sql } from "@/lib/db";
 import { json } from "@/lib/http";
 import { MAX_AI_VERDICT } from "@/lib/limits";
 
@@ -69,8 +68,8 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
   const { id } = await context.params;
   if (!UUID.test(id)) return json({ error: "Upload not found." }, 404);
-  const deleted = await sql<{ id: string }>("delete from uploads where id = $1 returning id", [id]);
-  if (!deleted[0]) return json({ error: "Upload not found." }, 404);
+  const deleted = await deleteUpload(id);
+  if (!deleted) return json({ error: "Upload not found." }, 404);
   return json({ ok: true });
 }
 

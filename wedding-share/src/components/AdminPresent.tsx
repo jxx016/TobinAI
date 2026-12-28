@@ -8,6 +8,7 @@ type PresentItem = {
   guestName: string | null;
   kind: "photo" | "video" | "note";
   url: string | null;
+  thumbUrl?: string | null;
   aiScore: number | null;
   aiVerdict: string | null;
 };
@@ -135,7 +136,7 @@ export function AdminPresent() {
               <video src={scanItem.url} muted autoPlay playsInline />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={scanItem.url} alt="" />
+              <img src={scanItem.thumbUrl || scanItem.url} alt="" />
             )
           ) : (
             <p>No public contest submissions yet.</p>
