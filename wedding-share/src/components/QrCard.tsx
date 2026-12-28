@@ -52,8 +52,8 @@ export function QrCard({ initial }: { initial: Settings }) {
 
       <article className="table-card">
         <Leaves />
-        <p className="script">Scan for</p>
-        <p className="kicker">PHOTOS & VIDEOS</p>
+        <p className="kicker">SCAN FOR</p>
+        <p className="script">Photos & Videos</p>
         <div className="qr-frame">
           {qr ? (
             // Generated in the browser from the guest upload URL.
@@ -65,10 +65,10 @@ export function QrCard({ initial }: { initial: Settings }) {
         </div>
         <p className="kicker">THANK YOU FOR CELEBRATING WITH US!</p>
         <Monogram names={settings.coupleNames} />
-        <p className="hint no-print" style={{ marginTop: 16 }}>
-          Guests open {guestUrl || "this album"}
-        </p>
       </article>
+      <p className="hint no-print card-url">
+        Guests open {guestUrl || "this album"}
+      </p>
     </main>
   );
 }

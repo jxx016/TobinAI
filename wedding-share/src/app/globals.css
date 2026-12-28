@@ -1,14 +1,16 @@
 :root {
-  --paper: #f6efe2;
-  --paper-deep: #efe4d0;
-  --ink: #3b3328;
-  --muted: #6d6254;
-  --olive: #5d6a45;
-  --olive-dark: #3f4a2e;
-  --line: #d9cbb3;
-  --card: #fffaf1;
+  --paper: #f4ecdf;
+  --paper-deep: #e9dcc6;
+  --ink: #3c2c22;
+  --muted: #6f5b4a;
+  --gold: #b8944a;
+  --gold-dark: #8c6d32;
+  --olive: #b8944a;
+  --olive-dark: #3c2c22;
+  --line: #e0d0b4;
+  --card: #fbf6ee;
   --danger: #8c3a32;
-  --ok: #3f5a38;
+  --ok: #4d5a38;
   --shadow: 0 18px 40px rgba(70, 52, 28, 0.12);
 }
 
@@ -26,9 +28,59 @@ body {
 body {
   color: var(--ink);
   background:
-    radial-gradient(circle at top, #fff8ec 0%, var(--paper) 42%, #eadcc4 100%);
+    radial-gradient(circle at top, #fbf6ee 0%, var(--paper) 46%, #eadcc4 100%);
   font-family: var(--font-sans), "Segoe UI", sans-serif;
   line-height: 1.45;
+}
+
+.floral-corners {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.floral-corners .leaf,
+.table-card .leaf,
+.present-shell .leaf {
+  position: absolute;
+  width: min(168px, 34vw);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.floral-corners .leaf img,
+.table-card .leaf img,
+.present-shell .leaf img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.floral-corners .leaf.tl,
+.table-card .leaf.tl,
+.present-shell .leaf.tl { top: 0; left: 0; transform: scale(-1); }
+.floral-corners .leaf.tr,
+.table-card .leaf.tr,
+.present-shell .leaf.tr { top: 0; right: 0; }
+.floral-corners .leaf.bl,
+.table-card .leaf.bl,
+.present-shell .leaf.bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.floral-corners .leaf.br,
+.table-card .leaf.br,
+.present-shell .leaf.br { bottom: 0; right: 0; transform: scaleX(-1); }
+
+.shell,
+.admin-shell,
+.present-shell {
+  position: relative;
+  z-index: 1;
+}
+
+body:has(.table-card) .floral-corners,
+body:has(.present-shell) .floral-corners {
+  display: none;
 }
 
 /* Netlify injects this fixed iframe; keep it from covering form fields and buttons. */
@@ -37,7 +89,7 @@ body {
 }
 
 a {
-  color: var(--olive-dark);
+  color: var(--gold-dark);
 }
 
 button,
@@ -60,7 +112,7 @@ textarea {
 .script {
   font-family: var(--font-script), cursive;
   font-size: clamp(2.4rem, 8vw, 3.6rem);
-  color: var(--olive-dark);
+  color: var(--ink);
   font-weight: 400;
 }
 
@@ -107,7 +159,8 @@ textarea {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   font-size: 0.78rem;
-  color: var(--muted);
+  color: var(--gold-dark);
+  font-family: var(--font-serif), serif;
 }
 
 .welcome {
@@ -118,7 +171,7 @@ textarea {
 
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--gold);
   border-radius: 22px;
   box-shadow: var(--shadow);
   padding: 20px;
@@ -189,8 +242,8 @@ textarea {
   border-radius: 999px;
   padding: 13px 16px;
   min-height: 44px;
-  background: var(--olive);
-  color: #fff;
+  background: var(--gold);
+  color: #fffaf1;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
@@ -204,8 +257,8 @@ textarea {
 
 .btn.secondary {
   background: transparent;
-  color: var(--olive-dark);
-  border: 1px solid var(--olive);
+  color: var(--ink);
+  border: 1px solid var(--gold);
 }
 
 .btn:disabled {
@@ -228,7 +281,7 @@ textarea {
 .progress > span {
   display: block;
   height: 100%;
-  background: var(--olive);
+  background: var(--gold);
   width: 0%;
   transition: width 0.15s linear;
 }
@@ -239,7 +292,7 @@ textarea {
   z-index: 40;
   display: grid;
   place-items: center;
-  background: rgba(59, 51, 40, 0.38);
+  background: rgba(60, 44, 34, 0.42);
 }
 
 .upload-overlay-card {
@@ -250,8 +303,10 @@ textarea {
   padding: 22px 28px;
   border-radius: 18px;
   background: var(--card);
+  border: 1px solid var(--gold);
   box-shadow: var(--shadow);
   color: var(--ink);
+  font-family: var(--font-serif), serif;
   font-weight: 700;
 }
 
@@ -259,7 +314,7 @@ textarea {
   width: 34px;
   height: 34px;
   border: 3px solid var(--line);
-  border-top-color: var(--olive);
+  border-top-color: var(--gold);
   border-radius: 50%;
   animation: upload-spin 0.8s linear infinite;
 }
@@ -292,6 +347,7 @@ textarea {
   font-family: var(--font-serif), serif;
   font-size: 1.8rem;
   font-weight: 600;
+  color: var(--ink);
 }
 
 .grid {
@@ -301,8 +357,8 @@ textarea {
 }
 
 .tile {
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--gold);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -352,10 +408,10 @@ textarea {
   grid-template-columns: 92px 1fr;
   gap: 12px;
   align-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--gold);
   border-radius: 16px;
   padding: 10px;
-  background: #fff;
+  background: var(--card);
 }
 
 .host-item img,
@@ -384,32 +440,36 @@ textarea {
   width: min(420px, 100%);
   margin: 0 auto;
   background: #f7f0e4;
-  border: 1px solid #e2d3b8;
+  border: 1px solid var(--gold);
   box-shadow: var(--shadow);
-  padding: 36px 28px 32px;
+  padding: 52px 36px 56px;
   text-align: center;
   position: relative;
   overflow: hidden;
 }
 
 .table-card .leaf {
-  position: absolute;
-  width: 92px;
-  opacity: 0.85;
-  pointer-events: none;
+  width: 96px;
+  opacity: 0.95;
 }
 
-.table-card .leaf.tl { top: 8px; left: 8px; }
-.table-card .leaf.tr { top: 8px; right: 8px; transform: scaleX(-1); }
-.table-card .leaf.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
-.table-card .leaf.br { bottom: 8px; right: 8px; transform: scale(-1); }
+.table-card .monogram {
+  width: min(200px, 68%);
+}
+
+.card-url {
+  position: relative;
+  z-index: 1;
+  margin: 16px auto 0;
+  text-align: center;
+}
 
 .qr-frame {
   width: 220px;
   height: 220px;
   margin: 18px auto;
   background: #fff;
-  border: 1px solid #d8c7aa;
+  border: 1px solid var(--gold);
   display: grid;
   place-items: center;
 }
@@ -477,8 +537,8 @@ textarea {
 }
 
 .admin-tile {
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--card);
+  border: 1px solid var(--gold);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -523,6 +583,7 @@ textarea {
   max-height: calc(100vh - 36px);
   overflow: auto;
   background: var(--card);
+  border: 1px solid var(--gold);
   border-radius: 20px;
   padding: 16px;
   display: grid;
@@ -540,26 +601,45 @@ textarea {
 
 .present-shell {
   min-height: 100vh;
-  background: #07080c;
-  color: #f4f1ea;
-  padding: 28px;
+  background: #1b140f;
+  color: #f8f1e4;
+  padding: 64px 72px 56px;
   display: grid;
   align-content: start;
   gap: 18px;
+  overflow: hidden;
+}
+
+.present-shell .leaf {
+  width: min(140px, 18vw);
+  opacity: 0.42;
+  z-index: 0;
+}
+
+.present-shell h1,
+.present-shell .present-idle,
+.present-shell .present-scan,
+.present-shell .present-log,
+.present-shell .present-finalists,
+.present-shell .present-error,
+.present-shell .present-kicker {
+  position: relative;
+  z-index: 1;
 }
 
 .present-shell h1 {
   font-family: var(--font-serif), serif;
-  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-size: clamp(2.4rem, 6vw, 4rem);
   font-weight: 600;
+  color: #f3d48a;
 }
 
 .present-kicker,
 .present-hint {
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #b7b1a4;
-  font-size: 0.82rem;
+  color: #f3d48a;
+  font-size: 0.92rem;
 }
 
 .present-idle,
@@ -594,7 +674,8 @@ textarea {
 }
 
 .present-finalists figure {
-  background: #12141c;
+  background: #2a2118;
+  border: 1px solid #b8944a;
   border-radius: 16px;
   overflow: hidden;
 }
@@ -617,6 +698,12 @@ textarea {
   color: #f0b4ae;
 }
 
+.present-shell .btn {
+  background: #b8944a;
+  color: #1b140f;
+  font-size: 1.15rem;
+}
+
 @media (max-width: 800px) {
   .present-finalists {
     grid-template-columns: 1fr;
@@ -627,12 +714,13 @@ textarea {
   display: grid;
   gap: 12px;
   padding: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--gold);
   border-radius: 16px;
-  background: #fff;
+  background: var(--card);
 }
 
 .preview-title {
+  font-family: var(--font-serif), serif;
   font-weight: 700;
   color: var(--ink);
 }
@@ -744,7 +832,11 @@ textarea {
   }
 
   .table-card {
-    padding: 28px 16px 24px;
+    padding: 44px 22px 48px;
+  }
+
+  .table-card .leaf {
+    width: 78px;
   }
 
   .qr-frame {
@@ -761,7 +853,12 @@ textarea {
   }
 
   .present-shell {
-    padding: 18px 14px 28px;
+    padding: 78px 22px 36px;
+  }
+
+  .present-shell .leaf.tl,
+  .present-shell .leaf.tr {
+    width: 84px;
   }
 
   .present-idle,
@@ -789,10 +886,18 @@ textarea {
   }
 }
 
+@media (max-width: 640px) {
+  .floral-corners .leaf {
+    width: min(112px, 30vw);
+    opacity: 0.8;
+  }
+}
+
 @media print {
   body {
     background: #fff;
   }
+  .floral-corners,
   .print-bar,
   .no-print {
     display: none !important;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PHOTO_CATEGORIES, type PhotoCategory } from "@/lib/categories";
+import { Leaves } from "./Leaves";
 
 type PresentItem = {
   id: string;
@@ -114,6 +115,7 @@ export function AdminPresent() {
 
   return (
     <main className="present-shell">
+      <Leaves />
       <p className="present-kicker">John & Agnes</p>
       <h1>Photo contest</h1>
       {error ? <p className="present-error">{error}</p> : null}

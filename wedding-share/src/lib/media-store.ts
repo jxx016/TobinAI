@@ -6,6 +6,7 @@ import { asBuffer, detectMedia, safeDownloadName } from "./media";
 import {
   deleteObject,
   getObjectBytes,
+  headObject,
   originalObjectKey,
   presignDownload,
   putObject,
@@ -87,7 +88,10 @@ export async function deleteStoredMedia(row: Pick<MediaRow, "storage_key" | "thu
 
 async function ensureThumb(row: MediaRow): Promise<{ key: string | null; bytes: Buffer | null }> {
   if (row.kind !== "photo") return { key: null, bytes: null };
-  if (row.thumb_key && storageConfigured()) return { key: row.thumb_key, bytes: null };
+  if (row.thumb_key && storageConfigured()) {
+    const existing = await headObject(row.thumb_key);
+    if (existing) return { key: row.thumb_key, bytes: null };
+  }
   const source = await readUploadBytes(row);
   const thumb = await makeThumbnail(source);
   if (!thumb) return { key: null, bytes: null };

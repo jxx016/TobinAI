@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Great_Vibes, Source_Sans_3 } from "next/font/google";
+import { FloralCorners } from "@/components/FloralCorners";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -46,7 +47,10 @@ export default function RootLayout({
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
       </head>
-      <body className={`${serif.variable} ${script.variable} ${sans.variable}`}>{children}</body>
+      <body className={`${serif.variable} ${script.variable} ${sans.variable}`}>
+        <FloralCorners />
+        {children}
+      </body>
     </html>
   );
 }
