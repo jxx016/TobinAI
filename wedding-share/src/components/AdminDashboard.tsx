@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PHOTO_CATEGORIES, categoryLabel, type PhotoCategory, type UploadStatus } from "@/lib/categories";
+import { AdminRaffle } from "./AdminRaffle";
 import { Monogram } from "./Monogram";
 
 type AdminItem = {
@@ -157,6 +158,8 @@ export function AdminDashboard() {
           </button>
         </div>
       </header>
+
+      <AdminRaffle />
 
       <section className="card stack">
         <div className="admin-tabs" role="tablist" aria-label="Visibility">
